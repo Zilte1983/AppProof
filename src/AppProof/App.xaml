@@ -5,59 +5,60 @@
     <Application.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
-        <!-- AppProof Light Brand Palette (inspired by Assets/app-icon.png: ocean blue, aqua cyan & emerald teal) -->
+        <!-- AppProof Calm Ocean-Mist Palette (softer, low-glare ocean blue & teal derived from Assets/app-icon.png) -->
         <LinearGradientBrush x:Key="AppProofGradientBrush" StartPoint="0,0" EndPoint="1,0">
             <GradientStop Color="#0B4EA2" Offset="0.0" />
-            <GradientStop Color="#0097B2" Offset="0.55" />
-            <GradientStop Color="#10B981" Offset="1.0" />
+            <GradientStop Color="#008BA6" Offset="0.55" />
+            <GradientStop Color="#0FA97C" Offset="1.0" />
         </LinearGradientBrush>
 
-        <!-- Fresh light ocean-mist canvas so the rich blue/teal app icon pops clearly -->
+        <!-- Soft, muted blue-slate canvas (gentle on the eyes, zero harsh white glare) -->
         <LinearGradientBrush x:Key="AppProofWindowBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#EEF6FC" Offset="0.0" />
-            <GradientStop Color="#F3FAFC" Offset="0.55" />
-            <GradientStop Color="#EAF6F4" Offset="1.0" />
+            <GradientStop Color="#CFDDE8" Offset="0.0" />
+            <GradientStop Color="#D6E3EB" Offset="0.55" />
+            <GradientStop Color="#CEE0E1" Offset="1.0" />
         </LinearGradientBrush>
 
         <LinearGradientBrush x:Key="AppProofButtonGradientBrush" StartPoint="0,0" EndPoint="1,0">
-            <GradientStop Color="#0C56B3" Offset="0.0" />
-            <GradientStop Color="#0094A6" Offset="1.0" />
+            <GradientStop Color="#0C54AE" Offset="0.0" />
+            <GradientStop Color="#00899B" Offset="1.0" />
         </LinearGradientBrush>
 
         <LinearGradientBrush x:Key="AppProofButtonHoverGradientBrush" StartPoint="0,0" EndPoint="1,0">
-            <GradientStop Color="#1266CE" Offset="0.0" />
-            <GradientStop Color="#00AABF" Offset="1.0" />
+            <GradientStop Color="#1263C7" Offset="0.0" />
+            <GradientStop Color="#009DB2" Offset="1.0" />
         </LinearGradientBrush>
 
         <LinearGradientBrush x:Key="AppProofButtonPressedGradientBrush" StartPoint="0,0" EndPoint="1,0">
-            <GradientStop Color="#094592" Offset="0.0" />
-            <GradientStop Color="#007C8B" Offset="1.0" />
+            <GradientStop Color="#09428B" Offset="0.0" />
+            <GradientStop Color="#007382" Offset="1.0" />
         </LinearGradientBrush>
 
-        <!-- Surface & Text Tokens -->
-        <SolidColorBrush x:Key="AppProofSurfaceBrush" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="AppProofSubtleSurfaceBrush" Color="#F5FAFD" />
-        <SolidColorBrush x:Key="AppProofBorderBrush" Color="#C7DFEE" />
-        <SolidColorBrush x:Key="AppProofDividerBrush" Color="#DCEBF4" />
-        <SolidColorBrush x:Key="AppProofTextPrimaryBrush" Color="#0F2942" />
-        <SolidColorBrush x:Key="AppProofTextSecondaryBrush" Color="#4A6782" />
-        <SolidColorBrush x:Key="AppProofTextMutedBrush" Color="#6F8AA3" />
+        <!-- Calm Low-Glare Surface & Text Tokens -->
+        <SolidColorBrush x:Key="AppProofSurfaceBrush" Color="#E3ECF2" />
+        <SolidColorBrush x:Key="AppProofSubtleSurfaceBrush" Color="#DAE5EE" />
+        <SolidColorBrush x:Key="AppProofBorderBrush" Color="#AFC5D6" />
+        <SolidColorBrush x:Key="AppProofDividerBrush" Color="#C5D7E4" />
+        <SolidColorBrush x:Key="AppProofTextPrimaryBrush" Color="#0E253D" />
+        <SolidColorBrush x:Key="AppProofTextSecondaryBrush" Color="#3C5873" />
+        <SolidColorBrush x:Key="AppProofTextMutedBrush" Color="#59748D" />
 
         <!-- Brand Accents -->
-        <SolidColorBrush x:Key="AppProofPrimaryBlueBrush" Color="#0B5CAD" />
-        <SolidColorBrush x:Key="AppProofAccentTealBrush" Color="#00898E" />
-        <SolidColorBrush x:Key="AppProofAccentBrightBrush" Color="#00A6AC" />
-        <SolidColorBrush x:Key="AppProofAccentSoftBrush" Color="#DCF4F4" />
-        <SolidColorBrush x:Key="AppProofAccentBorderBrush" Color="#34A8B8" />
+        <SolidColorBrush x:Key="AppProofPrimaryBlueBrush" Color="#0B56A4" />
+        <SolidColorBrush x:Key="AppProofAccentTealBrush" Color="#007B80" />
+        <SolidColorBrush x:Key="AppProofAccentBrightBrush" Color="#00959B" />
+        <SolidColorBrush x:Key="AppProofAccentSoftBrush" Color="#C9E5E7" />
+        <SolidColorBrush x:Key="AppProofAccentBorderBrush" Color="#2692A3" />
 
         <!-- Interactive Button & Table States -->
-        <SolidColorBrush x:Key="AppProofButtonHoverBgBrush" Color="#E4F3FA" />
-        <SolidColorBrush x:Key="AppProofButtonPressedBgBrush" Color="#D0EAF5" />
-        <SolidColorBrush x:Key="AppProofHeaderTintBrush" Color="#E3F1FA" />
-        <SolidColorBrush x:Key="AppProofHeaderHoverBrush" Color="#D4EBF8" />
-        <SolidColorBrush x:Key="AppProofRowAltBrush" Color="#F6FBFD" />
-        <SolidColorBrush x:Key="AppProofRowHoverBrush" Color="#E3F5F7" />
-        <SolidColorBrush x:Key="AppProofRowSelectedBrush" Color="#CEEBF4" />
+        <SolidColorBrush x:Key="AppProofButtonBgBrush" Color="#EBF2F7" />
+        <SolidColorBrush x:Key="AppProofButtonHoverBgBrush" Color="#D6E6F0" />
+        <SolidColorBrush x:Key="AppProofButtonPressedBgBrush" Color="#C2DAE8" />
+        <SolidColorBrush x:Key="AppProofHeaderTintBrush" Color="#C6D9E8" />
+        <SolidColorBrush x:Key="AppProofHeaderHoverBrush" Color="#B9D0E2" />
+        <SolidColorBrush x:Key="AppProofRowAltBrush" Color="#DCE7F0" />
+        <SolidColorBrush x:Key="AppProofRowHoverBrush" Color="#CBE2EC" />
+        <SolidColorBrush x:Key="AppProofRowSelectedBrush" Color="#B7D6E6" />
 
         <!-- Crisp Windows 11 Segoe Fluent Icons glyph (zero emojis) -->
         <Style x:Key="FluentGlyphStyle" TargetType="TextBlock">
@@ -79,14 +80,14 @@
             <Setter Property="Foreground" Value="#FFFFFF" />
         </Style>
 
-        <!-- Fixed-position standard toolbar button (smooth blue-aqua hover, zero pixel shift) -->
+        <!-- Fixed-position standard toolbar button (smooth hover, zero pixel shift) -->
         <Style x:Key="FixedToolbarButtonStyle" TargetType="Button">
             <Setter Property="Height" Value="34" />
             <Setter Property="Padding" Value="10,0" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Background" Value="{StaticResource AppProofSurfaceBrush}" />
+            <Setter Property="Background" Value="{StaticResource AppProofButtonBgBrush}" />
             <Setter Property="Foreground" Value="{StaticResource AppProofTextPrimaryBrush}" />
             <Setter Property="BorderBrush" Value="{StaticResource AppProofBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
@@ -121,6 +122,15 @@
             </Setter>
         </Style>
 
+        <!-- Compact fixed-width pin selector button inside DataGrid rows -->
+        <Style x:Key="PinChoiceButtonStyle" TargetType="Button" BasedOn="{StaticResource FixedToolbarButtonStyle}">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Width" Value="104" />
+            <Setter Property="Padding" Value="7,0,6,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FontSize" Value="11.5" />
+        </Style>
+
         <!-- Fixed-position primary brand accent button (AppProof blue->teal gradient, zero pixel shift) -->
         <Style x:Key="FixedAccentButtonStyle" TargetType="Button">
             <Setter Property="Height" Value="34" />
@@ -130,7 +140,7 @@
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Background" Value="{StaticResource AppProofButtonGradientBrush}" />
             <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="BorderBrush" Value="#0A4C9A" />
+            <Setter Property="BorderBrush" Value="#0A4890" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -162,7 +172,7 @@
             </Setter>
         </Style>
 
-        <!-- Light AppProof DataGrid Styles -->
+        <!-- Calm AppProof DataGrid Styles -->
         <Style x:Key="DataGridCellTextStyle" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />

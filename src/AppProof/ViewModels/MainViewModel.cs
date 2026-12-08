@@ -66,6 +66,7 @@ public sealed class MainViewModel : ViewModelBase
         UpdateSelectedCommand = new AsyncRelayCommand(UpdateSelectedAsync, () => !IsScanning && !IsUpdating && SelectedCount > 0);
         CancelUpdateCommand = new RelayCommand(CancelUpdate, () => IsUpdating);
         ToggleStandardPinCommand = new AsyncRelayCommand(p => ToggleStandardPinAsync(p as PackageUpdateItem), p => !IsUpdating && !IsPinOperationRunning && p is PackageUpdateItem);
+        PinStandardCommand = new AsyncRelayCommand(p => PinStandardAsync(p as PackageUpdateItem), p => !IsUpdating && !IsPinOperationRunning && p is PackageUpdateItem);
         PinBlockingCommand = new AsyncRelayCommand(p => PinBlockingAsync(p as PackageUpdateItem), p => !IsUpdating && !IsPinOperationRunning && p is PackageUpdateItem);
         PinMajorVersionCommand = new AsyncRelayCommand(p => PinMajorVersionAsync(p as PackageUpdateItem), p => !IsUpdating && !IsPinOperationRunning && p is PackageUpdateItem { CanPinMajorVersion: true });
         RemovePinCommand = new AsyncRelayCommand(p => RemovePinAsync(p as PackageUpdateItem), p => !IsUpdating && !IsPinOperationRunning && p is PackageUpdateItem { IsPinned: true });
@@ -349,6 +350,7 @@ public sealed class MainViewModel : ViewModelBase
     public AsyncRelayCommand UpdateSelectedCommand { get; }
     public RelayCommand CancelUpdateCommand { get; }
     public AsyncRelayCommand ToggleStandardPinCommand { get; }
+    public AsyncRelayCommand PinStandardCommand { get; }
     public AsyncRelayCommand PinBlockingCommand { get; }
     public AsyncRelayCommand PinMajorVersionCommand { get; }
     public AsyncRelayCommand RemovePinCommand { get; }
@@ -553,11 +555,21 @@ public sealed class MainViewModel : ViewModelBase
         }
         else
         {
-            await ExecutePinActionAsync(
-                item,
-                () => _winGetService.AddPinAsync(item.Id, blocking: false, versionMask: null, AppendLog),
-                $"Vastpinnen van {item.Name}...");
+            await PinStandardAsync(item);
         }
+    }
+
+    private async Task PinStandardAsync(PackageUpdateItem? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        await ExecutePinActionAsync(
+            item,
+            () => _winGetService.AddPinAsync(item.Id, blocking: false, versionMask: null, AppendLog),
+            $"Standaard vastpinnen van {item.Name}...");
     }
 
     private async Task PinBlockingAsync(PackageUpdateItem? item)
@@ -817,6 +829,7 @@ public sealed class MainViewModel : ViewModelBase
         UpdateSelectedCommand.RaiseCanExecuteChanged();
         CancelUpdateCommand.RaiseCanExecuteChanged();
         ToggleStandardPinCommand.RaiseCanExecuteChanged();
+        PinStandardCommand.RaiseCanExecuteChanged();
         PinBlockingCommand.RaiseCanExecuteChanged();
         PinMajorVersionCommand.RaiseCanExecuteChanged();
         RemovePinCommand.RaiseCanExecuteChanged();

@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using AppProof.Models;
 using AppProof.ViewModels;
 
 namespace AppProof.Views;
@@ -21,6 +23,84 @@ public partial class MainWindow : Window
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         await _viewModel.InitializeAsync(_openedFromToast);
+    }
+
+    private void PinChoiceButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.Tag is not PackageUpdateItem item)
+        {
+            return;
+        }
+
+        var menu = BuildPinContextMenu(item);
+        menu.PlacementTarget = button;
+        menu.Placement = PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    private void DataGridRow_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (sender is not DataGridRow row || row.Item is not PackageUpdateItem item)
+        {
+            return;
+        }
+
+        row.ContextMenu = BuildPinContextMenu(item);
+    }
+
+    private ContextMenu BuildPinContextMenu(PackageUpdateItem item)
+    {
+        var menu = new ContextMenu();
+
+        var noneItem = new MenuItem
+        {
+            Header = "Niet gepind (pin verwijderen)",
+            IsCheckable = true,
+            IsChecked = !item.IsPinned,
+            IsEnabled = item.IsPinned && _viewModel.RemovePinCommand.CanExecute(item),
+            Command = _viewModel.RemovePinCommand,
+            CommandParameter = item
+        };
+
+        var standardItem = new MenuItem
+        {
+            Header = "Standaard pin (overslaan bij updates)",
+            IsCheckable = true,
+            IsChecked = item.IsPinned && item.PinType == PinType.Pinning,
+            IsEnabled = _viewModel.PinStandardCommand.CanExecute(item),
+            Command = _viewModel.PinStandardCommand,
+            CommandParameter = item
+        };
+
+        var blockingItem = new MenuItem
+        {
+            Header = "Alle updates blokkeren (Blocking)",
+            IsCheckable = true,
+            IsChecked = item.IsPinned && item.PinType == PinType.Blocking,
+            IsEnabled = _viewModel.PinBlockingCommand.CanExecute(item),
+            Command = _viewModel.PinBlockingCommand,
+            CommandParameter = item
+        };
+
+        var majorItem = new MenuItem
+        {
+            Header = item.CanPinMajorVersion
+                ? $"Vastpinnen op huidige hoofdversie ({item.MajorVersionMask})"
+                : "Vastpinnen op huidige hoofdversie (niet beschikbaar)",
+            IsCheckable = true,
+            IsChecked = item.IsPinned && item.PinType == PinType.Gating,
+            IsEnabled = item.CanPinMajorVersion && _viewModel.PinMajorVersionCommand.CanExecute(item),
+            Command = _viewModel.PinMajorVersionCommand,
+            CommandParameter = item
+        };
+
+        menu.Items.Add(noneItem);
+        menu.Items.Add(new Separator());
+        menu.Items.Add(standardItem);
+        menu.Items.Add(blockingItem);
+        menu.Items.Add(majorItem);
+
+        return menu;
     }
 
     private void AllPinsButton_Click(object sender, RoutedEventArgs e)
