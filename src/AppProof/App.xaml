@@ -56,8 +56,7 @@
         <SolidColorBrush x:Key="AppProofButtonPressedBgBrush" Color="#183454" />
         <SolidColorBrush x:Key="AppProofHeaderTintBrush" Color="#143254" />
         <SolidColorBrush x:Key="AppProofHeaderHoverBrush" Color="#1C426D" />
-        <SolidColorBrush x:Key="AppProofRowAltBrush" Color="#1B395B" />
-        <SolidColorBrush x:Key="AppProofRowHoverBrush" Color="#224970" />
+        <SolidColorBrush x:Key="AppProofRowHoverBrush" Color="#1F4267" />
         <SolidColorBrush x:Key="AppProofRowSelectedBrush" Color="#1C5476" />
 
         <!-- Crisp Windows 11 Segoe Fluent Icons glyph (zero emojis) -->
@@ -125,8 +124,8 @@
         <!-- Compact fixed-width pin selector dropdown button inside DataGrid rows -->
         <Style x:Key="PinChoiceButtonStyle" TargetType="Button" BasedOn="{StaticResource FixedToolbarButtonStyle}">
             <Setter Property="Height" Value="26" />
-            <Setter Property="Width" Value="118" />
-            <Setter Property="Padding" Value="9,0,7,0" />
+            <Setter Property="Width" Value="118118" />
+            <Setter Property="Padding" Value="99,0,77,0" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="FontSize" Value="11.5" />
             <Setter Property="Background" Value="{StaticResource AppProofSubtleSurfaceBrush}" />
@@ -181,7 +180,7 @@
             </Setter>
         </Style>
 
-        <!-- Deep Ocean-Blue AppProof DataGrid Styles -->
+        <!-- Deep Ocean-Blue AppProof DataGrid Styles (uniform calm row color, no zebra striping) -->
         <Style x:Key="DataGridCellTextStyle" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -288,9 +287,6 @@
                             </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="AlternationIndex" Value="1">
-                                <Setter TargetName="DGR_Border" Property="Background" Value="{StaticResource AppProofRowAltBrush}" />
-                            </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="DGR_Border" Property="Background" Value="{StaticResource AppProofRowHoverBrush}" />
                             </Trigger>
@@ -309,7 +305,6 @@
             <Setter Property="Foreground" Value="{StaticResource AppProofTextPrimaryBrush}" />
             <Setter Property="RowBackground" Value="Transparent" />
             <Setter Property="AlternatingRowBackground" Value="Transparent" />
-            <Setter Property="AlternationCount" Value="2" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="GridLinesVisibility" Value="None" />
             <Setter Property="HeadersVisibility" Value="Column" />
