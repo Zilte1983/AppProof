@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 using AppProof.Models;
 using AppProof.ViewModels;
 
@@ -23,6 +24,24 @@ public partial class MainWindow : Window
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         await _viewModel.InitializeAsync(_openedFromToast);
+    }
+
+    private void StandardPinCheckBox_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox checkBox || checkBox.Tag is not PackageUpdateItem item)
+        {
+            return;
+        }
+
+        // Revert visual toggle using SetCurrentValue so the OneWay Binding stays attached
+        // and updates cleanly once WinGet finishes.
+        checkBox.SetCurrentValue(ToggleButton.IsCheckedProperty, item.IsPinned);
+        e.Handled = true;
+
+        if (_viewModel.ToggleStandardPinCommand.CanExecute(item))
+        {
+            _viewModel.ToggleStandardPinCommand.Execute(item);
+        }
     }
 
     private void PinChoiceButton_Click(object sender, RoutedEventArgs e)
@@ -55,9 +74,7 @@ public partial class MainWindow : Window
         var noneItem = new MenuItem
         {
             Header = "Niet gepind (pin verwijderen)",
-            IsCheckable = true,
-            IsChecked = !item.IsPinned,
-            IsEnabled = item.IsPinned && _viewModel.RemovePinCommand.CanExecute(item),
+            Icon = CreateActiveCheckIcon(!item.IsPinned),
             Command = _viewModel.RemovePinCommand,
             CommandParameter = item
         };
@@ -65,9 +82,7 @@ public partial class MainWindow : Window
         var standardItem = new MenuItem
         {
             Header = "Standaard pin (overslaan bij updates)",
-            IsCheckable = true,
-            IsChecked = item.IsPinned && item.PinType == PinType.Pinning,
-            IsEnabled = _viewModel.PinStandardCommand.CanExecute(item),
+            Icon = CreateActiveCheckIcon(item.IsPinned && item.PinType == PinType.Pinning),
             Command = _viewModel.PinStandardCommand,
             CommandParameter = item
         };
@@ -75,9 +90,7 @@ public partial class MainWindow : Window
         var blockingItem = new MenuItem
         {
             Header = "Alle updates blokkeren (Blocking)",
-            IsCheckable = true,
-            IsChecked = item.IsPinned && item.PinType == PinType.Blocking,
-            IsEnabled = _viewModel.PinBlockingCommand.CanExecute(item),
+            Icon = CreateActiveCheckIcon(item.IsPinned && item.PinType == PinType.Blocking),
             Command = _viewModel.PinBlockingCommand,
             CommandParameter = item
         };
@@ -87,9 +100,7 @@ public partial class MainWindow : Window
             Header = item.CanPinMajorVersion
                 ? $"Vastpinnen op huidige hoofdversie ({item.MajorVersionMask})"
                 : "Vastpinnen op huidige hoofdversie (niet beschikbaar)",
-            IsCheckable = true,
-            IsChecked = item.IsPinned && item.PinType == PinType.Gating,
-            IsEnabled = item.CanPinMajorVersion && _viewModel.PinMajorVersionCommand.CanExecute(item),
+            Icon = CreateActiveCheckIcon(item.IsPinned && item.PinType == PinType.Gating),
             Command = _viewModel.PinMajorVersionCommand,
             CommandParameter = item
         };
@@ -101,6 +112,24 @@ public partial class MainWindow : Window
         menu.Items.Add(majorItem);
 
         return menu;
+    }
+
+    private static TextBlock? CreateActiveCheckIcon(bool isActive)
+    {
+        if (!isActive)
+        {
+            return null;
+        }
+
+        return new TextBlock
+        {
+            Text = "\uE73E",
+            FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
+            FontSize = 12,
+            Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#22D6CB")),
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Center
+        };
     }
 
     private void AllPinsButton_Click(object sender, RoutedEventArgs e)

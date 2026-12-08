@@ -31,6 +31,8 @@
             <!-- Row 0: Fixed-position primary toolbar (zero layout shift) -->
             <Grid Grid.Row="0" Margin="0,0,0,10">
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="42" />
+                    <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="108" />
                     <ColumnDefinition Width="8" />
                     <ColumnDefinition Width="122" />
@@ -46,7 +48,24 @@
                     <ColumnDefinition Width="108" />
                 </Grid.ColumnDefinitions>
 
-                <Button Grid.Column="0"
+                <!-- AppProof icon badge on a subtle frosted highlight so the icon pops sharply -->
+                <Border Grid.Column="0"
+                        Width="36"
+                        Height="36"
+                        CornerRadius="8"
+                        Background="#28D8F3FF"
+                        BorderBrush="{StaticResource AppProofAccentBorderBrush}"
+                        BorderThickness="1"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        ToolTip="AppProof">
+                    <Image Source="pack://application:,,,/Assets/app-icon.png"
+                           Width="28"
+                           Height="28"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                </Border>
+
+                <Button Grid.Column="2"
                         Width="108"
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         Command="{Binding ScanCommand}">
@@ -56,7 +75,7 @@
                     </StackPanel>
                 </Button>
 
-                <Button Grid.Column="2"
+                <Button Grid.Column="4"
                         Width="122"
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         Command="{Binding ToggleSelectAllCommand}">
@@ -67,12 +86,13 @@
                 </Button>
 
                 <!-- Search box with embedded Fluent search glyph and fixed clear button -->
-                <Grid Grid.Column="4" VerticalAlignment="Center">
+                <Grid Grid.Column="6" VerticalAlignment="Center">
                     <TextBox Height="34"
                              Padding="30,0,30,0"
                              VerticalContentAlignment="Center"
-                             Background="{StaticResource AppProofButtonBgBrush}"
+                             Background="{StaticResource AppProofSubtleSurfaceBrush}"
                              Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                             CaretBrush="{StaticResource AppProofAccentTealBrush}"
                              BorderBrush="{StaticResource AppProofBorderBrush}"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                              ToolTip="Zoek op appnaam of pakket-ID" />
@@ -120,7 +140,7 @@
                     </Button>
                 </Grid>
 
-                <Button Grid.Column="6"
+                <Button Grid.Column="8"
                         Width="108"
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         Click="AllPinsButton_Click">
@@ -130,7 +150,7 @@
                     </StackPanel>
                 </Button>
 
-                <Button Grid.Column="8"
+                <Button Grid.Column="10"
                         Width="114"
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         Click="ScheduleButton_Click">
@@ -140,7 +160,7 @@
                     </StackPanel>
                 </Button>
 
-                <Button Grid.Column="10"
+                <Button Grid.Column="12"
                         Width="210"
                         Style="{StaticResource FixedAccentButtonStyle}"
                         Command="{Binding UpdateSelectedCommand}">
@@ -150,7 +170,7 @@
                     </StackPanel>
                 </Button>
 
-                <Button Grid.Column="12"
+                <Button Grid.Column="14"
                         Width="108"
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         Command="{Binding CancelUpdateCommand}">
@@ -284,8 +304,8 @@
 
                                             <CheckBox Grid.Column="0"
                                                       IsChecked="{Binding IsPinned, Mode=OneWay}"
-                                                      Command="{Binding DataContext.ToggleStandardPinCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                      CommandParameter="{Binding}"
+                                                      Tag="{Binding}"
+                                                      Click="StandardPinCheckBox_Click"
                                                       ToolTip="Snel standaard vastpinnen of pin verwijderen"
                                                       VerticalAlignment="Center"
                                                       HorizontalAlignment="Left" />
@@ -564,7 +584,7 @@
                              Width="190"
                              Height="6"
                              VerticalAlignment="Center"
-                             Background="{StaticResource AppProofBorderBrush}"
+                             Background="{StaticResource AppProofSubtleSurfaceBrush}"
                              Foreground="{StaticResource AppProofAccentBrightBrush}"
                              Minimum="0"
                              Maximum="{Binding ProgressMaximum, Mode=OneWay}"
