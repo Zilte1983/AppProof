@@ -6,8 +6,10 @@ namespace AppProof.Models;
 
 public sealed partial class PackageUpdateItem : INotifyPropertyChanged
 {
+    private string _currentVersion = string.Empty;
     private bool _isSelected;
     private bool _isPinned;
+    private bool _isUpdated;
     private PinType _pinType = PinType.None;
     private string _pinnedVersion = string.Empty;
     private string _status = "Beschikbaar";
@@ -15,7 +17,23 @@ public sealed partial class PackageUpdateItem : INotifyPropertyChanged
 
     public string Name { get; set; } = string.Empty;
     public string Id { get; set; } = string.Empty;
-    public string CurrentVersion { get; set; } = string.Empty;
+
+    public string CurrentVersion
+    {
+        get => _currentVersion;
+        set
+        {
+            if (_currentVersion != value)
+            {
+                _currentVersion = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(MajorVersionMask));
+                OnPropertyChanged(nameof(CanPinMajorVersion));
+                OnPropertyChanged(nameof(PinMajorMenuHeader));
+            }
+        }
+    }
+
     public string AvailableVersion { get; set; } = string.Empty;
     public string Source { get; set; } = string.Empty;
 
@@ -24,7 +42,7 @@ public sealed partial class PackageUpdateItem : INotifyPropertyChanged
         get => _isSelected;
         set
         {
-            var effective = !IsPinned && value;
+            var effective = !IsPinned && !IsUpdated && value;
             if (_isSelected != effective)
             {
                 _isSelected = effective;
@@ -52,6 +70,28 @@ public sealed partial class PackageUpdateItem : INotifyPropertyChanged
                 OnPropertyChanged(nameof(PinTooltip));
                 OnPropertyChanged(nameof(PinSummary));
                 OnPropertyChanged(nameof(PinChoiceLabel));
+            }
+        }
+    }
+
+    public bool IsUpdated
+    {
+        get => _isUpdated;
+        set
+        {
+            if (_isUpdated != value)
+            {
+                _isUpdated = value;
+                if (_isUpdated && _isSelected)
+                {
+                    _isSelected = false;
+                    OnPropertyChanged(nameof(IsSelected));
+                }
+
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(CanSelectForUpdate));
+                OnPropertyChanged(nameof(CanModifyPin));
+                OnPropertyChanged(nameof(PinTooltip));
             }
         }
     }
@@ -111,11 +151,13 @@ public sealed partial class PackageUpdateItem : INotifyPropertyChanged
                 _isBusy = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(CanSelectForUpdate));
+                OnPropertyChanged(nameof(CanModifyPin));
             }
         }
     }
 
-    public bool CanSelectForUpdate => !IsPinned && !IsBusy;
+    public bool CanSelectForUpdate => !IsPinned && !IsBusy && !IsUpdated;
+    public bool CanModifyPin => !IsBusy && !IsUpdated;
 
     public string? MajorVersionMask
     {
@@ -150,14 +192,16 @@ public sealed partial class PackageUpdateItem : INotifyPropertyChanged
         _ => "Niet gepind"
     };
 
-    public string PinTooltip => PinType switch
-    {
-        PinType.Blocking => "Vastgepind (Blocking): alle updates zijn geblokkeerd.",
-        PinType.Gating when !string.IsNullOrWhiteSpace(PinnedVersion) => $"Vastgepind (Gating {PinnedVersion}): alleen updates binnen deze versie zijn toegestaan.",
-        PinType.Gating => "Vastgepind (Gating): versie-pin actief.",
-        PinType.Pinning => "Vastgepind (Pinning): wordt overgeslagen bij updates.",
-        _ => "Niet vastgepind — klik om een pin-type te kiezen"
-    };
+    public string PinTooltip => IsUpdated
+        ? "Deze app is zojuist bijgewerkt. Klik op Scannen om de lijst te verversen."
+        : PinType switch
+        {
+            PinType.Blocking => "Vastgepind (Blocking): alle updates zijn geblokkeerd.",
+            PinType.Gating when !string.IsNullOrWhiteSpace(PinnedVersion) => $"Vastgepind (Gating {PinnedVersion}): alleen updates binnen deze versie zijn toegestaan.",
+            PinType.Gating => "Vastgepind (Gating): versie-pin actief.",
+            PinType.Pinning => "Vastgepind (Pinning): wordt overgeslagen bij updates.",
+            _ => "Niet vastgepind — klik om een pin-type te kiezen"
+        };
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

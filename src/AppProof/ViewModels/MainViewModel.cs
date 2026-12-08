@@ -65,11 +65,11 @@ public sealed class MainViewModel : ViewModelBase
         ClearSearchCommand = new RelayCommand(() => SearchText = string.Empty, () => !string.IsNullOrEmpty(SearchText));
         UpdateSelectedCommand = new AsyncRelayCommand(UpdateSelectedAsync, () => !IsScanning && !IsUpdating && SelectedCount > 0);
         CancelUpdateCommand = new RelayCommand(CancelUpdate, () => IsUpdating);
-        ToggleStandardPinCommand = new AsyncRelayCommand(p => ToggleStandardPinAsync(p as PackageUpdateItem), p => !IsUpdating && !IsPinOperationRunning && p is PackageUpdateItem);
-        PinStandardCommand = new AsyncRelayCommand(p => PinStandardAsync(p as PackageUpdateItem), p => !IsUpdating && !IsPinOperationRunning && p is PackageUpdateItem);
-        PinBlockingCommand = new AsyncRelayCommand(p => PinBlockingAsync(p as PackageUpdateItem), p => !IsUpdating && !IsPinOperationRunning && p is PackageUpdateItem);
-        PinMajorVersionCommand = new AsyncRelayCommand(p => PinMajorVersionAsync(p as PackageUpdateItem), p => !IsUpdating && !IsPinOperationRunning && p is PackageUpdateItem { CanPinMajorVersion: true });
-        RemovePinCommand = new AsyncRelayCommand(p => RemovePinAsync(p as PackageUpdateItem), p => !IsUpdating && !IsPinOperationRunning && p is PackageUpdateItem { IsPinned: true });
+        ToggleStandardPinCommand = new AsyncRelayCommand(p => ToggleStandardPinAsync(p as PackageUpdateItem), p => !IsUpdating && !IsPinOperationRunning && p is PackageUpdateItem { IsUpdated: false });
+        PinStandardCommand = new AsyncRelayCommand(p => PinStandardAsync(p as PackageUpdateItem), p => !IsUpdating && !IsPinOperationRunning && p is PackageUpdateItem { IsUpdated: false });
+        PinBlockingCommand = new AsyncRelayCommand(p => PinBlockingAsync(p as PackageUpdateItem), p => !IsUpdating && !IsPinOperationRunning && p is PackageUpdateItem { IsUpdated: false });
+        PinMajorVersionCommand = new AsyncRelayCommand(p => PinMajorVersionAsync(p as PackageUpdateItem), p => !IsUpdating && !IsPinOperationRunning && p is PackageUpdateItem { IsUpdated: false, CanPinMajorVersion: true });
+        RemovePinCommand = new AsyncRelayCommand(p => RemovePinAsync(p as PackageUpdateItem), p => !IsUpdating && !IsPinOperationRunning && p is PackageUpdateItem { IsUpdated: false, IsPinned: true });
         OpenChangelogCommand = new RelayCommand(() => OpenUrl(SelectedDetails?.ReleaseNotesUrl), () => SelectedDetails?.HasReleaseNotesUrl == true);
         OpenWebsiteCommand = new RelayCommand(() => OpenUrl(SelectedDetails?.Homepage), () => SelectedDetails?.HasHomepage == true);
         ClearLogCommand = new RelayCommand(ClearLog);
@@ -136,6 +136,7 @@ public sealed class MainViewModel : ViewModelBase
         {
             if (SetProperty(ref _isScanning, value))
             {
+                OnPropertyChanged(nameof(IsProgressVisible));
                 RaiseAllCommandStates();
             }
         }
@@ -148,10 +149,13 @@ public sealed class MainViewModel : ViewModelBase
         {
             if (SetProperty(ref _isUpdating, value))
             {
+                OnPropertyChanged(nameof(IsProgressVisible));
                 RaiseAllCommandStates();
             }
         }
     }
+
+    public bool IsProgressVisible => IsScanning || IsUpdating;
 
     public bool IsPinOperationRunning
     {
@@ -525,7 +529,7 @@ public sealed class MainViewModel : ViewModelBase
     {
         var selectable = FilteredUpdates
             .Cast<PackageUpdateItem>()
-            .Where(i => !i.IsPinned && !i.IsBusy)
+            .Where(i => !i.IsPinned && !i.IsBusy && !i.IsUpdated)
             .ToList();
 
         if (selectable.Count == 0)
@@ -690,7 +694,7 @@ public sealed class MainViewModel : ViewModelBase
     {
         var queue = FilteredUpdates
             .Cast<PackageUpdateItem>()
-            .Where(i => i.IsSelected && !i.IsPinned)
+            .Where(i => i.IsSelected && !i.IsPinned && !i.IsUpdated)
             .ToList();
 
         if (queue.Count == 0)
@@ -741,7 +745,14 @@ public sealed class MainViewModel : ViewModelBase
                     if (outcome.Succeeded)
                     {
                         updatedCount++;
+                        item.CurrentVersion = item.AvailableVersion;
+                        item.IsUpdated = true;
                         item.IsSelected = false;
+                        if (ReferenceEquals(SelectedPackage, item))
+                        {
+                            OnPropertyChanged(nameof(SelectedVersionTransition));
+                        }
+
                         if (outcome.RequiresReboot)
                         {
                             rebootNeeded = true;
@@ -785,6 +796,7 @@ public sealed class MainViewModel : ViewModelBase
         finally
         {
             IsUpdating = false;
+            ProgressValue = 0;
             NotifySelectionChanged();
         }
     }

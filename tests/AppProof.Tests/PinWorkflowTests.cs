@@ -180,6 +180,50 @@ public class PinWorkflowTests
         });
     }
 
+    [Fact]
+    public void MainViewModel_AfterSuccessfulUpgrade_UpdatesCurrentVersionAndLocksRow()
+    {
+        RunOnStaThread(() =>
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), $"appproof-upgradevm-{Guid.NewGuid():N}");
+            try
+            {
+                var runner = new StatefulPinRunner();
+                var wg = new WinGetService(runner);
+                var settings = new SettingsService(tempDir);
+                var taskScheduler = new TaskSchedulerService(runner);
+                var cleanup = new CleanupService(taskScheduler, settings);
+                var vm = new MainViewModel(wg, settings, taskScheduler, cleanup);
+
+                vm.ScanAsync().GetAwaiter().GetResult();
+                var git = Assert.Single(vm.Updates);
+                git.IsSelected = true;
+
+                vm.UpdateSelectedCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+
+                Assert.True(git.IsUpdated);
+                Assert.Equal("2.56.0", git.CurrentVersion);
+                Assert.False(git.IsSelected);
+                Assert.False(git.CanSelectForUpdate);
+                Assert.False(git.CanModifyPin);
+                Assert.False(vm.PinStandardCommand.CanExecute(git));
+                Assert.False(vm.PinBlockingCommand.CanExecute(git));
+                Assert.False(vm.PinMajorVersionCommand.CanExecute(git));
+                Assert.False(vm.IsProgressVisible);
+
+                vm.ToggleSelectAllCommand.Execute(null);
+                Assert.False(git.IsSelected);
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, recursive: true);
+                }
+            }
+        });
+    }
+
     private static void RunOnStaThread(Action action)
     {
         Exception? failure = null;

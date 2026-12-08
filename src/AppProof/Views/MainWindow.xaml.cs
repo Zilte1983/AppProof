@@ -28,7 +28,7 @@ public partial class MainWindow : Window
 
     private void PinChoiceButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button button || button.Tag is not PackageUpdateItem item)
+        if (sender is not Button button || button.Tag is not PackageUpdateItem item || item.IsUpdated)
         {
             return;
         }
@@ -44,8 +44,9 @@ public partial class MainWindow : Window
 
     private void DataGridRow_ContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
-        if (sender is not DataGridRow row || row.Item is not PackageUpdateItem item)
+        if (sender is not DataGridRow row || row.Item is not PackageUpdateItem item || item.IsUpdated)
         {
+            e.Handled = true;
             return;
         }
 

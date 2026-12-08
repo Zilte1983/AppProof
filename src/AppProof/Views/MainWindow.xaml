@@ -250,6 +250,9 @@
                                     <DataTrigger Binding="{Binding IsPinned}" Value="True">
                                         <Setter Property="Opacity" Value="0.70" />
                                     </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsUpdated}" Value="True">
+                                        <Setter Property="Opacity" Value="0.48" />
+                                    </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </DataGrid.RowStyle>
@@ -299,6 +302,7 @@
                                         <Button Style="{StaticResource PinChoiceButtonStyle}"
                                                 HorizontalAlignment="Center"
                                                 VerticalAlignment="Center"
+                                                IsEnabled="{Binding CanModifyPin}"
                                                 Tag="{Binding}"
                                                 Click="PinChoiceButton_Click"
                                                 ToolTip="Kies uit: Niet gepind, Standaard pin, Alles blokkeren of Hoofdversie">
@@ -492,10 +496,8 @@
                     BorderBrush="{StaticResource AppProofBorderBrush}"
                     BorderThickness="1"
                     CornerRadius="8">
-                <Expander IsExpanded="{Binding IsLogExpanded}"
-                          Background="Transparent"
-                          BorderThickness="0"
-                          Padding="10,4">
+                <Expander Style="{StaticResource BottomLogExpanderStyle}"
+                          IsExpanded="{Binding IsLogExpanded}">
                     <Expander.Header>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE756;" Style="{StaticResource FluentGlyphTealStyle}" />
@@ -551,38 +553,66 @@
                 </Expander>
             </Border>
 
-            <!-- Row 4: Fixed Bottom Status Bar + Progress + Elevate Button -->
-            <Grid Grid.Row="4">
+            <!-- Row 4: Fixed Bottom Status Bar + Prominent Gradient Progress + Fixed Elevate Slot (zero shift) -->
+            <Grid Grid.Row="4" MinHeight="34">
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="360" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="380" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="190" />
-                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="214" />
                 </Grid.ColumnDefinitions>
 
                 <TextBlock Grid.Column="0"
                            Text="{Binding StatusMessage}"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"
-                           Foreground="{StaticResource AppProofTextSecondaryBrush}" />
+                           Foreground="{StaticResource AppProofTextSecondaryBrush}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Grid.ColumnSpan" Value="3" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsProgressVisible}" Value="True">
+                                    <Setter Property="Grid.ColumnSpan" Value="1" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
 
                 <ProgressBar Grid.Column="2"
-                             Width="190"
-                             Height="6"
+                             Width="380"
+                             Height="10"
                              VerticalAlignment="Center"
-                             Background="{StaticResource AppProofSubtleSurfaceBrush}"
-                             Foreground="{StaticResource AppProofAccentBrightBrush}"
                              Minimum="0"
                              Maximum="{Binding ProgressMaximum, Mode=OneWay}"
                              Value="{Binding ProgressValue, Mode=OneWay}"
-                             IsIndeterminate="{Binding IsProgressIndeterminate, Mode=OneWay}" />
+                             IsIndeterminate="{Binding IsProgressIndeterminate, Mode=OneWay}">
+                    <ProgressBar.Style>
+                        <Style TargetType="ProgressBar" BasedOn="{StaticResource AppProofProgressBarStyle}">
+                            <Setter Property="Visibility" Value="Hidden" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsProgressVisible}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ProgressBar.Style>
+                </ProgressBar>
 
-                <Button Grid.Column="3"
+                <Button Grid.Column="4"
                         Width="214"
-                        Margin="12,0,0,0"
-                        Style="{StaticResource FixedToolbarButtonStyle}"
-                        Visibility="{Binding IsNotAdministrator, Converter={StaticResource BoolToVisibility}}"
                         Command="{Binding RestartAsAdminCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource FixedToolbarButtonStyle}">
+                            <Setter Property="Visibility" Value="Hidden" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsNotAdministrator}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE83D;" Style="{StaticResource FluentGlyphStyle}" />
                         <TextBlock Text="Herstart als Administrator" VerticalAlignment="Center" />
