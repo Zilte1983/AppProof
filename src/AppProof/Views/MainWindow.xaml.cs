@@ -36,6 +36,9 @@ public partial class MainWindow : Window
         var menu = BuildPinContextMenu(item);
         menu.PlacementTarget = button;
         menu.Placement = PlacementMode.Bottom;
+        menu.HorizontalOffset = 0;
+        menu.VerticalOffset = 2;
+        button.ContextMenu = menu;
         menu.IsOpen = true;
     }
 

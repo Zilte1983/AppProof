@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Planning &amp; Instellingen — AppProof"
         Width="540"
-        Height="510"
+        Height="575"
         ResizeMode="NoResize"
         Background="{StaticResource AppProofWindowBackgroundBrush}"
         Foreground="{StaticResource AppProofTextPrimaryBrush}"
