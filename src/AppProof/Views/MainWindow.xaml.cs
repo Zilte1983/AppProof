@@ -26,24 +26,6 @@ public partial class MainWindow : Window
         await _viewModel.InitializeAsync(_openedFromToast);
     }
 
-    private void StandardPinCheckBox_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not CheckBox checkBox || checkBox.Tag is not PackageUpdateItem item)
-        {
-            return;
-        }
-
-        // Revert visual toggle using SetCurrentValue so the OneWay Binding stays attached
-        // and updates cleanly once WinGet finishes.
-        checkBox.SetCurrentValue(ToggleButton.IsCheckedProperty, item.IsPinned);
-        e.Handled = true;
-
-        if (_viewModel.ToggleStandardPinCommand.CanExecute(item))
-        {
-            _viewModel.ToggleStandardPinCommand.Execute(item);
-        }
-    }
-
     private void PinChoiceButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button button || button.Tag is not PackageUpdateItem item)

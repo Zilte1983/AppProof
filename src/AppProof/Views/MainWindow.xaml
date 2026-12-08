@@ -248,7 +248,7 @@
                                 </Setter>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsPinned}" Value="True">
-                                        <Setter Property="Opacity" Value="0.62" />
+                                        <Setter Property="Opacity" Value="0.70" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -292,48 +292,34 @@
                                                 IsReadOnly="True"
                                                 Width="120" />
 
-                            <!-- Vastgepind: snelle checkbox + directe 4-opties kiesknop -->
-                            <DataGridTemplateColumn Header="Vastgepind" Width="154" CanUserResize="False">
+                            <!-- Vastgepind: één duidelijke 4-opties dropdown per rij -->
+                            <DataGridTemplateColumn Header="Vastgepind" Width="136" CanUserResize="False">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Grid Margin="8,0,6,0" VerticalAlignment="Center">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="26" />
-                                                <ColumnDefinition Width="*" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <CheckBox Grid.Column="0"
-                                                      IsChecked="{Binding IsPinned, Mode=OneWay}"
-                                                      Tag="{Binding}"
-                                                      Click="StandardPinCheckBox_Click"
-                                                      ToolTip="Snel standaard vastpinnen of pin verwijderen"
-                                                      VerticalAlignment="Center"
-                                                      HorizontalAlignment="Left" />
-
-                                            <Button Grid.Column="1"
-                                                    Style="{StaticResource PinChoiceButtonStyle}"
-                                                    Tag="{Binding}"
-                                                    Click="PinChoiceButton_Click"
-                                                    ToolTip="Kies uit: Niet gepind, Standaard pin, Alles blokkeren of Hoofdversie">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="14" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock Grid.Column="0"
-                                                               Text="{Binding PinChoiceLabel}"
-                                                               VerticalAlignment="Center"
-                                                               TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Grid.Column="1"
-                                                               Text="&#xE70D;"
-                                                               FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                                               FontSize="9"
-                                                               Foreground="{StaticResource AppProofAccentTealBrush}"
-                                                               HorizontalAlignment="Right"
-                                                               VerticalAlignment="Center" />
-                                                </Grid>
-                                            </Button>
-                                        </Grid>
+                                        <Button Style="{StaticResource PinChoiceButtonStyle}"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                Tag="{Binding}"
+                                                Click="PinChoiceButton_Click"
+                                                ToolTip="Kies uit: Niet gepind, Standaard pin, Alles blokkeren of Hoofdversie">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="14" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0"
+                                                           Text="{Binding PinChoiceLabel}"
+                                                           VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="1"
+                                                           Text="&#xE70D;"
+                                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                                           FontSize="9"
+                                                           Foreground="{StaticResource AppProofAccentTealBrush}"
+                                                           HorizontalAlignment="Right"
+                                                           VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Button>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
