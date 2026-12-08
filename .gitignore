@@ -1,0 +1,25 @@
+# .NET / Visual Studio / Rider
+bin/
+obj/
+publish/
+out/
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+TestResults/
+*.trx
+*.coverage
+
+# Inno Setup output
+installer/Output/
+*.exe
+
+# OS / Misc
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log
