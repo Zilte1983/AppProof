@@ -1,0 +1,613 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using AppProof.Models;
+
+namespace AppProof.Services;
+
+public static partial class WinGetOutputParser
+{
+    private readonly record struct ColumnSpan(string Header, int StartIndex, int EndIndex);
+
+    public static string CleanSingleLine(string rawLine)
+    {
+        if (string.IsNullOrEmpty(rawLine))
+        {
+            return string.Empty;
+        }
+
+        // Split on carriage return to strip WinGet progress bars and spinners.
+        var segments = rawLine.Split('\r');
+        for (var i = segments.Length - 1; i >= 0; i--)
+        {
+            var candidate = segments[i];
+            if (string.IsNullOrWhiteSpace(candidate))
+            {
+                continue;
+            }
+
+            var trimmed = candidate.Trim();
+            if (IsSpinnerOrProgressFragment(trimmed))
+            {
+                continue;
+            }
+
+            return candidate.TrimEnd();
+        }
+
+        return string.Empty;
+    }
+
+    public static List<string> CleanLines(string rawOutput)
+    {
+        var result = new List<string>();
+        if (string.IsNullOrEmpty(rawOutput))
+        {
+            return result;
+        }
+
+        var normalized = rawOutput.Replace("\r\n", "\n");
+        foreach (var rawLine in normalized.Split('\n'))
+        {
+            var cleaned = CleanSingleLine(rawLine);
+            result.Add(cleaned);
+        }
+
+        return result;
+    }
+
+    public static List<PackageUpdateItem> ParseUpgradeOutput(string rawOutput)
+    {
+        var lines = CleanLines(rawOutput);
+        var items = new List<PackageUpdateItem>();
+        var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        for (var i = 1; i < lines.Count; i++)
+        {
+            if (!IsSeparatorLine(lines[i]))
+            {
+                continue;
+            }
+
+            var headerLine = lines[i - 1];
+            var columns = ParseHeaderColumns(headerLine);
+            if (columns.Count < 4)
+            {
+                continue;
+            }
+
+            var nameCol = FindColumnIndex(columns, "name", "naam");
+            var idCol = FindColumnIndex(columns, "id");
+            var versionCol = FindColumnIndex(columns, "version", "versie");
+            var availableCol = FindColumnIndex(columns, "available", "beschikbaar");
+            var sourceCol = FindColumnIndex(columns, "source", "bron");
+
+            // Positional fallback if localized header names differ unexpectedly.
+            if (nameCol < 0) nameCol = 0;
+            if (idCol < 0) idCol = 1;
+            if (versionCol < 0) versionCol = 2;
+            if (availableCol < 0) availableCol = 3;
+            if (sourceCol < 0 && columns.Count >= 5) sourceCol = 4;
+
+            for (var row = i + 1; row < lines.Count; row++)
+            {
+                var line = lines[row];
+                if (string.IsNullOrWhiteSpace(line))
+                {
+                    break;
+                }
+
+                // Stop when reaching a footer summary or another section heading.
+                if (IsFooterOrSummaryLine(line))
+                {
+                    break;
+                }
+
+                // Lookahead: if next line is another separator, current line is actually the next table's header.
+                if (row + 1 < lines.Count && IsSeparatorLine(lines[row + 1]))
+                {
+                    break;
+                }
+
+                var values = SliceRow(line, columns);
+                var name = GetColumnValue(values, nameCol);
+                var id = GetColumnValue(values, idCol);
+                var currentVersion = GetColumnValue(values, versionCol);
+                var availableVersion = GetColumnValue(values, availableCol);
+                var source = sourceCol >= 0 ? GetColumnValue(values, sourceCol) : string.Empty;
+
+                if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(availableVersion))
+                {
+                    continue;
+                }
+
+                // Skip accidental footer text that only landed in column 0.
+                if (string.IsNullOrWhiteSpace(currentVersion) && string.IsNullOrWhiteSpace(source))
+                {
+                    continue;
+                }
+
+                if (seenIds.Add(id))
+                {
+                    items.Add(new PackageUpdateItem
+                    {
+                        Name = string.IsNullOrWhiteSpace(name) ? id : name,
+                        Id = id,
+                        CurrentVersion = currentVersion,
+                        AvailableVersion = availableVersion,
+                        Source = source,
+                        Status = "Beschikbaar"
+                    });
+                }
+            }
+        }
+
+        return items;
+    }
+
+    public static List<PackagePinInfo> ParsePinListOutput(string rawOutput)
+    {
+        var lines = CleanLines(rawOutput);
+        var pins = new List<PackagePinInfo>();
+
+        for (var i = 1; i < lines.Count; i++)
+        {
+            if (!IsSeparatorLine(lines[i]))
+            {
+                continue;
+            }
+
+            var headerLine = lines[i - 1];
+            var columns = ParseHeaderColumns(headerLine);
+            if (columns.Count < 4)
+            {
+                continue;
+            }
+
+            var nameCol = FindColumnIndex(columns, "name", "naam");
+            var idCol = FindColumnIndex(columns, "id");
+            var versionCol = FindColumnIndex(columns, "version", "versie");
+            var sourceCol = FindColumnIndex(columns, "source", "bron");
+            var pinTypeCol = FindColumnIndex(columns, "pin type", "pintype", "type pin", "pin-type");
+            var pinnedVersionCol = FindColumnIndex(columns, "pinned version", "vastgepinde versie", "pinversie");
+
+            if (nameCol < 0) nameCol = 0;
+            if (idCol < 0) idCol = 1;
+            if (versionCol < 0) versionCol = 2;
+            if (sourceCol < 0) sourceCol = 3;
+            if (pinTypeCol < 0 && columns.Count >= 5) pinTypeCol = 4;
+            if (pinnedVersionCol < 0 && columns.Count >= 6) pinnedVersionCol = 5;
+
+            for (var row = i + 1; row < lines.Count; row++)
+            {
+                var line = lines[row];
+                if (string.IsNullOrWhiteSpace(line) || IsFooterOrSummaryLine(line))
+                {
+                    break;
+                }
+
+                if (row + 1 < lines.Count && IsSeparatorLine(lines[row + 1]))
+                {
+                    break;
+                }
+
+                var values = SliceRow(line, columns);
+                var name = GetColumnValue(values, nameCol);
+                var id = GetColumnValue(values, idCol);
+                var version = GetColumnValue(values, versionCol);
+                var source = GetColumnValue(values, sourceCol);
+                var rawPinType = pinTypeCol >= 0 ? GetColumnValue(values, pinTypeCol) : string.Empty;
+                var pinnedVersion = pinnedVersionCol >= 0 ? GetColumnValue(values, pinnedVersionCol) : string.Empty;
+
+                if (string.IsNullOrWhiteSpace(id))
+                {
+                    continue;
+                }
+
+                pins.Add(new PackagePinInfo
+                {
+                    Name = string.IsNullOrWhiteSpace(name) ? id : name,
+                    Id = id,
+                    Version = version,
+                    Source = source,
+                    PinType = ParsePinType(rawPinType, pinnedVersion),
+                    PinnedVersion = pinnedVersion
+                });
+            }
+        }
+
+        return pins;
+    }
+
+    public static bool IsTruncatedId(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return false;
+        }
+
+        var trimmed = id.Trim();
+        return trimmed.EndsWith('…') || trimmed.EndsWith("...", StringComparison.Ordinal);
+    }
+
+    public static List<string> ParseExportPackageIds(string jsonContent)
+    {
+        var ids = new List<string>();
+        if (string.IsNullOrWhiteSpace(jsonContent))
+        {
+            return ids;
+        }
+
+        using var doc = JsonDocument.Parse(jsonContent);
+        if (!doc.RootElement.TryGetProperty("Sources", out var sources) || sources.ValueKind != JsonValueKind.Array)
+        {
+            return ids;
+        }
+
+        foreach (var source in sources.EnumerateArray())
+        {
+            if (!source.TryGetProperty("Packages", out var packages) || packages.ValueKind != JsonValueKind.Array)
+            {
+                continue;
+            }
+
+            foreach (var pkg in packages.EnumerateArray())
+            {
+                if (pkg.TryGetProperty("PackageIdentifier", out var idProp) && idProp.ValueKind == JsonValueKind.String)
+                {
+                    var id = idProp.GetString();
+                    if (!string.IsNullOrWhiteSpace(id))
+                    {
+                        ids.Add(id);
+                    }
+                }
+            }
+        }
+
+        return ids;
+    }
+
+    public static string ResolveTruncatedId(string truncatedId, IReadOnlyList<string> exportedIds)
+    {
+        if (!IsTruncatedId(truncatedId) || exportedIds.Count == 0)
+        {
+            return truncatedId;
+        }
+
+        var prefix = truncatedId.Trim();
+        if (prefix.EndsWith("...", StringComparison.Ordinal))
+        {
+            prefix = prefix[..^3];
+        }
+        else if (prefix.EndsWith('…'))
+        {
+            prefix = prefix[..^1];
+        }
+
+        if (string.IsNullOrWhiteSpace(prefix))
+        {
+            return truncatedId;
+        }
+
+        var matches = exportedIds
+            .Where(fullId => fullId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (matches.Count == 1)
+        {
+            return matches[0];
+        }
+
+        if (matches.Count > 1)
+        {
+            // Prefer exact shortest match when multiple prefixes exist (e.g. App vs App.Beta).
+            return matches.OrderBy(m => m.Length).First();
+        }
+
+        return truncatedId;
+    }
+
+    public static PackageDetails ParseShowOutput(string id, string version, string rawOutput)
+    {
+        var lines = CleanLines(rawOutput);
+        string? releaseDate = null;
+        string? releaseNotesUrl = null;
+        string? homepage = null;
+        string? publisherUrl = null;
+        var releaseNotesBuilder = new StringBuilder();
+
+        var inReleaseNotes = false;
+        var releaseNotesIndent = 0;
+
+        foreach (var rawLine in lines)
+        {
+            if (inReleaseNotes)
+            {
+                if (string.IsNullOrWhiteSpace(rawLine))
+                {
+                    if (releaseNotesBuilder.Length > 0)
+                    {
+                        releaseNotesBuilder.AppendLine();
+                    }
+
+                    continue;
+                }
+
+                var currentIndent = CountLeadingSpaces(rawLine);
+                if (currentIndent > releaseNotesIndent)
+                {
+                    var stripCount = Math.Min(currentIndent, releaseNotesIndent + 2);
+                    releaseNotesBuilder.AppendLine(rawLine[stripCount..]);
+                    continue;
+                }
+
+                inReleaseNotes = false;
+            }
+
+            if (string.IsNullOrWhiteSpace(rawLine))
+            {
+                continue;
+            }
+
+            var lineIndent = CountLeadingSpaces(rawLine);
+            var trimmed = rawLine.Trim();
+            var colonIdx = trimmed.IndexOf(':');
+            if (colonIdx <= 0)
+            {
+                continue;
+            }
+
+            var key = trimmed[..colonIdx].Trim();
+            var value = trimmed[(colonIdx + 1)..].Trim();
+
+            if (IsKey(key, "Release Notes", "Opmerkingen bij de release"))
+            {
+                inReleaseNotes = true;
+                releaseNotesIndent = lineIndent;
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    releaseNotesBuilder.AppendLine(value);
+                }
+            }
+            else if (IsKey(key, "Release Notes Url", "URL voor opmerkingen bij de release"))
+            {
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    releaseNotesUrl = value;
+                }
+            }
+            else if (IsKey(key, "Release Date", "Releasedatum"))
+            {
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    releaseDate = value;
+                }
+            }
+            else if (IsKey(key, "Homepage", "Startpagina"))
+            {
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    homepage = value;
+                }
+            }
+            else if (IsKey(key, "Publisher Url", "URL van uitgever"))
+            {
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    publisherUrl = value;
+                }
+            }
+        }
+
+        var notes = releaseNotesBuilder.ToString().Trim();
+        return new PackageDetails
+        {
+            Id = id,
+            Version = version,
+            ReleaseDate = releaseDate,
+            ReleaseNotes = string.IsNullOrWhiteSpace(notes) ? null : notes,
+            ReleaseNotesUrl = releaseNotesUrl,
+            Homepage = homepage ?? publisherUrl
+        };
+    }
+
+    private static PinType ParsePinType(string rawPinType, string pinnedVersion)
+    {
+        var normalized = rawPinType.Trim().ToLowerInvariant();
+        if (normalized.Contains("block") || normalized.Contains("blok"))
+        {
+            return PinType.Blocking;
+        }
+
+        if (normalized.Contains("gat") || normalized.Contains("versie") || !string.IsNullOrWhiteSpace(pinnedVersion))
+        {
+            return PinType.Gating;
+        }
+
+        return PinType.Pinning;
+    }
+
+    private static bool IsKey(string actual, params string[] expected)
+    {
+        foreach (var candidate in expected)
+        {
+            if (string.Equals(actual, candidate, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static int CountLeadingSpaces(string text)
+    {
+        var count = 0;
+        while (count < text.Length && text[count] == ' ')
+        {
+            count++;
+        }
+
+        return count;
+    }
+
+    private static bool IsSpinnerOrProgressFragment(string trimmed)
+    {
+        if (trimmed is "-" or "\\" or "|" or "/")
+        {
+            return true;
+        }
+
+        // Pure progress bar characters or percentage progress lines like "█████   50%".
+        if (trimmed.Contains('█') || trimmed.Contains('▒') || trimmed.Contains('▓') || trimmed.Contains('░'))
+        {
+            return true;
+        }
+
+        if (ProgressSizeRegex().IsMatch(trimmed))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsSeparatorLine(string line)
+    {
+        var trimmed = line.Trim();
+        return trimmed.Length >= 20 && trimmed.All(c => c == '-');
+    }
+
+    private static bool IsFooterOrSummaryLine(string line)
+    {
+        var trimmed = line.Trim();
+        if (FooterSummaryRegex().IsMatch(trimmed))
+        {
+            return true;
+        }
+
+        if (trimmed.StartsWith("The following packages", StringComparison.OrdinalIgnoreCase)
+            || trimmed.StartsWith("De volgende pakketten", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private static List<ColumnSpan> ParseHeaderColumns(string headerLine)
+    {
+        var columns = new List<ColumnSpan>();
+        if (string.IsNullOrWhiteSpace(headerLine))
+        {
+            return columns;
+        }
+
+        // WinGet separates column titles with at least two spaces; single spaces stay inside headers like "Pin type".
+        var matches = HeaderColumnRegex().Matches(headerLine);
+        for (var i = 0; i < matches.Count; i++)
+        {
+            var match = matches[i];
+            var start = match.Index;
+            var end = i + 1 < matches.Count ? matches[i + 1].Index : int.MaxValue;
+            columns.Add(new ColumnSpan(match.Value.Trim(), start, end));
+        }
+
+        return columns;
+    }
+
+    private static int FindColumnIndex(IReadOnlyList<ColumnSpan> columns, params string[] names)
+    {
+        for (var i = 0; i < columns.Count; i++)
+        {
+            foreach (var name in names)
+            {
+                if (string.Equals(columns[i].Header, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return i;
+                }
+            }
+        }
+
+        return -1;
+    }
+
+    private static string[] SliceRow(string line, IReadOnlyList<ColumnSpan> columns)
+    {
+        var result = new string[columns.Count];
+        var adjustedStarts = new int[columns.Count];
+
+        for (var i = 0; i < columns.Count; i++)
+        {
+            if (i == 0)
+            {
+                adjustedStarts[i] = 0;
+                continue;
+            }
+
+            var target = columns[i].StartIndex;
+            if (target >= line.Length)
+            {
+                adjustedStarts[i] = line.Length;
+                continue;
+            }
+
+            // If wide Unicode characters shifted the line so target lands mid-word, nudge to nearest space boundary.
+            if (target > 0 && !char.IsWhiteSpace(line[target - 1]) && !char.IsWhiteSpace(line[target]))
+            {
+                var left = target;
+                while (left > adjustedStarts[i - 1] && !char.IsWhiteSpace(line[left - 1]))
+                {
+                    left--;
+                }
+
+                var right = target;
+                while (right < line.Length && !char.IsWhiteSpace(line[right]))
+                {
+                    right++;
+                }
+
+                while (right < line.Length && char.IsWhiteSpace(line[right]))
+                {
+                    right++;
+                }
+
+                var leftDist = target - left;
+                var rightDist = right - target;
+                adjustedStarts[i] = right < line.Length && rightDist <= leftDist ? right : left;
+            }
+            else
+            {
+                adjustedStarts[i] = target;
+            }
+        }
+
+        for (var i = 0; i < columns.Count; i++)
+        {
+            var start = adjustedStarts[i];
+            var end = i + 1 < columns.Count ? adjustedStarts[i + 1] : line.Length;
+            if (start >= line.Length || end <= start)
+            {
+                result[i] = string.Empty;
+                continue;
+            }
+
+            result[i] = line[start..Math.Min(end, line.Length)].Trim();
+        }
+
+        return result;
+    }
+
+    private static string GetColumnValue(string[] values, int index)
+        => index >= 0 && index < values.Length ? values[index] : string.Empty;
+
+    [GeneratedRegex(@"\S+(?: \S+)*")]
+    private static partial Regex HeaderColumnRegex();
+
+    [GeneratedRegex(@"^\d+\s+(upgrades?|updates?|pakketten|packages?)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex FooterSummaryRegex();
+
+    [GeneratedRegex(@"^\d+(\.\d+)?\s*(KB|MB|GB|B)\s*/\s*\d+(\.\d+)?\s*(KB|MB|GB|B)$", RegexOptions.IgnoreCase)]
+    private static partial Regex ProgressSizeRegex();
+}
