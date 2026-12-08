@@ -116,7 +116,7 @@ public sealed class WinGetService
         Action<string>? onLog = null,
         CancellationToken cancellationToken = default)
     {
-        var args = new List<string> { "pin", "add", "--id", packageId, "--exact" };
+        var args = new List<string> { "pin", "add", "--id", packageId, "--exact", "--force" };
         if (blocking)
         {
             args.Add("--blocking");

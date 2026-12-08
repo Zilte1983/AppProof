@@ -51,22 +51,37 @@ public class WinGetOutputParserTests
     }
 
     [Fact]
-    public void ParsePinListOutput_EnglishAndDutchPinTypes_ParsesPinningBlockingGating()
+    public void ParsePinListOutput_SingleSpaceSeparatedHeadersFromWinGet129_ParsesAllPinTypes()
     {
-        var raw =
-            "Name                Id                      Version   Source  Pin type   Pinned version\n" +
-            "----------------------------------------------------------------------------------------\n" +
-            "Git                 Git.Git                 2.55.0.5  winget  Pinning\n" +
-            "Blender             BlenderFoundation.Bl…   5.2.2     winget  Blocking\n" +
-            "Python 3            Python.Python.3.12      3.12.4    winget  Gating     3.*\n";
+        // Exact live output captured from WinGet v1.29.380 (single spaces between Source, Pin type, Pinned version).
+        var rawGating =
+            "Name                   Id                    Version  Source Pin type Pinned version\n" +
+            "------------------------------------------------------------------------------------\n" +
+            "Antigravity IDE (User) Google.AntigravityIDE 2.8.0    winget Pinning  \n" +
+            "Git                    Git.Git               2.55.0.5 winget Gating   2.*\n";
 
-        var pins = WinGetOutputParser.ParsePinListOutput(raw);
+        var pins = WinGetOutputParser.ParsePinListOutput(rawGating);
 
-        Assert.Equal(3, pins.Count);
+        Assert.Equal(2, pins.Count);
+        Assert.Equal("Google.AntigravityIDE", pins[0].Id);
         Assert.Equal(PinType.Pinning, pins[0].PinType);
-        Assert.Equal(PinType.Blocking, pins[1].PinType);
-        Assert.Equal(PinType.Gating, pins[2].PinType);
-        Assert.Equal("3.*", pins[2].PinnedVersion);
+        Assert.Equal(string.Empty, pins[0].PinnedVersion);
+
+        Assert.Equal("Git.Git", pins[1].Id);
+        Assert.Equal(PinType.Gating, pins[1].PinType);
+        Assert.Equal("2.*", pins[1].PinnedVersion);
+
+        var rawBlocking =
+            "Name                   Id                    Version  Source Pin type\n" +
+            "---------------------------------------------------------------------\n" +
+            "Antigravity IDE (User) Google.AntigravityIDE 2.8.0    winget Pinning\n" +
+            "Git                    Git.Git               2.55.0.5 winget Blocking\n";
+
+        var blockingPins = WinGetOutputParser.ParsePinListOutput(rawBlocking);
+
+        Assert.Equal(2, blockingPins.Count);
+        Assert.Equal(PinType.Pinning, blockingPins[0].PinType);
+        Assert.Equal(PinType.Blocking, blockingPins[1].PinType);
     }
 
     [Fact]

@@ -1,0 +1,139 @@
+<Window x:Class="AppProof.Views.AllPinsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Alle actieve pins — AppProof"
+        Width="820"
+        Height="480"
+        MinWidth="680"
+        MinHeight="380"
+        Background="{StaticResource AppProofWindowBackgroundBrush}"
+        Foreground="{StaticResource AppProofTextPrimaryBrush}"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Icon="pack://application:,,,/Assets/app.ico">
+    <Grid Background="{StaticResource AppProofWindowBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="3" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="{StaticResource AppProofGradientBrush}" />
+
+        <Grid Grid.Row="1" Margin="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Grid.Row="0" Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="Alle actieve WinGet-pins"
+                               FontSize="16"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource AppProofTextPrimaryBrush}" />
+                    <TextBlock Text="Overzicht van alle vastgepinde apps, inclusief apps zonder openstaande update."
+                               Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                               Margin="0,2,0,0" />
+                </StackPanel>
+
+                <Button Grid.Column="1"
+                        Width="116"
+                        Style="{StaticResource FixedToolbarButtonStyle}"
+                        Command="{Binding RefreshCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE72C;" Style="{StaticResource FluentGlyphStyle}" />
+                        <TextBlock Text="Vernieuwen" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- Pins DataGrid -->
+            <Border Grid.Row="1"
+                    Background="{StaticResource AppProofSurfaceBrush}"
+                    BorderThickness="1"
+                    BorderBrush="{StaticResource AppProofBorderBrush}"
+                    CornerRadius="8"
+                    ClipToBounds="True">
+                <Grid>
+                    <DataGrid Style="{StaticResource AppProofDataGridStyle}"
+                              ItemsSource="{Binding Pins}"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Naam"
+                                                Binding="{Binding Name}"
+                                                ElementStyle="{StaticResource DataGridCellTextStyle}"
+                                                Width="1.2*" />
+                            <DataGridTextColumn Header="Pakket-ID"
+                                                Binding="{Binding Id}"
+                                                ElementStyle="{StaticResource DataGridMutedTextStyle}"
+                                                Width="1.4*" />
+                            <DataGridTextColumn Header="Versie"
+                                                Binding="{Binding Version}"
+                                                ElementStyle="{StaticResource DataGridMutedTextStyle}"
+                                                Width="104" />
+                            <DataGridTextColumn Header="Pin-type"
+                                                Binding="{Binding PinTypeDisplay}"
+                                                ElementStyle="{StaticResource DataGridNewVersionTextStyle}"
+                                                Width="175" />
+                            <DataGridTemplateColumn Header="Actie" Width="122" CanUserResize="False">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Width="104"
+                                                Height="28"
+                                                Style="{StaticResource FixedToolbarButtonStyle}"
+                                                Padding="6,0"
+                                                VerticalAlignment="Center"
+                                                HorizontalAlignment="Center"
+                                                Command="{Binding DataContext.RemovePinCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE74D;" Style="{StaticResource FluentGlyphStyle}" FontSize="12" Margin="0,0,4,0" />
+                                                <TextBlock Text="Verwijderen" FontSize="12" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <TextBlock Text="Geen actieve pins gevonden."
+                               Visibility="{Binding HasNoPins, Converter={StaticResource BoolToVisibility}}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                               IsHitTestVisible="False" />
+                </Grid>
+            </Border>
+
+            <!-- Footer -->
+            <Grid Grid.Row="2" Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0"
+                           Text="{Binding StatusText}"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Foreground="{StaticResource AppProofTextSecondaryBrush}" />
+
+                <Button Grid.Column="1"
+                        Width="96"
+                        Style="{StaticResource FixedToolbarButtonStyle}"
+                        IsCancel="True"
+                        Click="CloseButton_Click"
+                        Content="Sluiten" />
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

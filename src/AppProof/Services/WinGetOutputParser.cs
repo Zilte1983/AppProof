@@ -9,6 +9,27 @@ public static partial class WinGetOutputParser
 {
     private readonly record struct ColumnSpan(string Header, int StartIndex, int EndIndex);
 
+    // Ordered longest-first so multi-word headers (e.g. "Pinned version") match before "Version".
+    private static readonly string[] KnownColumnHeaders =
+    [
+        "Vastgepinde versie",
+        "Pinned version",
+        "Beschikbaar",
+        "Available",
+        "Pinversie",
+        "Pin type",
+        "Type pin",
+        "Pin-type",
+        "Pintype",
+        "Version",
+        "Versie",
+        "Source",
+        "Bron",
+        "Name",
+        "Naam",
+        "Id"
+    ];
+
     public static string CleanSingleLine(string rawLine)
     {
         if (string.IsNullOrEmpty(rawLine))
@@ -82,7 +103,6 @@ public static partial class WinGetOutputParser
             var availableCol = FindColumnIndex(columns, "available", "beschikbaar");
             var sourceCol = FindColumnIndex(columns, "source", "bron");
 
-            // Positional fallback if localized header names differ unexpectedly.
             if (nameCol < 0) nameCol = 0;
             if (idCol < 0) idCol = 1;
             if (versionCol < 0) versionCol = 2;
@@ -92,18 +112,11 @@ public static partial class WinGetOutputParser
             for (var row = i + 1; row < lines.Count; row++)
             {
                 var line = lines[row];
-                if (string.IsNullOrWhiteSpace(line))
+                if (string.IsNullOrWhiteSpace(line) || IsFooterOrSummaryLine(line))
                 {
                     break;
                 }
 
-                // Stop when reaching a footer summary or another section heading.
-                if (IsFooterOrSummaryLine(line))
-                {
-                    break;
-                }
-
-                // Lookahead: if next line is another separator, current line is actually the next table's header.
                 if (row + 1 < lines.Count && IsSeparatorLine(lines[row + 1]))
                 {
                     break;
@@ -121,7 +134,6 @@ public static partial class WinGetOutputParser
                     continue;
                 }
 
-                // Skip accidental footer text that only landed in column 0.
                 if (string.IsNullOrWhiteSpace(currentVersion) && string.IsNullOrWhiteSpace(source))
                 {
                     continue;
@@ -301,7 +313,6 @@ public static partial class WinGetOutputParser
 
         if (matches.Count > 1)
         {
-            // Prefer exact shortest match when multiple prefixes exist (e.g. App vs App.Beta).
             return matches.OrderBy(m => m.Length).First();
         }
 
@@ -459,7 +470,6 @@ public static partial class WinGetOutputParser
             return true;
         }
 
-        // Pure progress bar characters or percentage progress lines like "█████   50%".
         if (trimmed.Contains('█') || trimmed.Contains('▒') || trimmed.Contains('▓') || trimmed.Contains('░'))
         {
             return true;
@@ -498,13 +508,58 @@ public static partial class WinGetOutputParser
 
     private static List<ColumnSpan> ParseHeaderColumns(string headerLine)
     {
-        var columns = new List<ColumnSpan>();
         if (string.IsNullOrWhiteSpace(headerLine))
         {
-            return columns;
+            return [];
         }
 
-        // WinGet separates column titles with at least two spaces; single spaces stay inside headers like "Pin type".
+        // First try exact known NL/EN header matching so single-space separated columns
+        // like "Version Source Pin type Pinned version" are never merged together.
+        var occupied = new bool[headerLine.Length];
+        var matched = new List<(string Header, int Start)>();
+
+        foreach (var candidate in KnownColumnHeaders)
+        {
+            var searchStart = 0;
+            while (searchStart <= headerLine.Length - candidate.Length)
+            {
+                var idx = headerLine.IndexOf(candidate, searchStart, StringComparison.OrdinalIgnoreCase);
+                if (idx < 0)
+                {
+                    break;
+                }
+
+                var end = idx + candidate.Length;
+                var leftBoundaryOk = idx == 0 || char.IsWhiteSpace(headerLine[idx - 1]);
+                var rightBoundaryOk = end == headerLine.Length || char.IsWhiteSpace(headerLine[end]);
+
+                if (leftBoundaryOk && rightBoundaryOk && !RangeOccupied(occupied, idx, end))
+                {
+                    MarkOccupied(occupied, idx, end);
+                    matched.Add((headerLine[idx..end], idx));
+                    break;
+                }
+
+                searchStart = idx + 1;
+            }
+        }
+
+        if (matched.Count >= 4)
+        {
+            matched.Sort((a, b) => a.Start.CompareTo(b.Start));
+            var knownColumns = new List<ColumnSpan>(matched.Count);
+            for (var i = 0; i < matched.Count; i++)
+            {
+                var start = matched[i].Start;
+                var end = i + 1 < matched.Count ? matched[i + 1].Start : int.MaxValue;
+                knownColumns.Add(new ColumnSpan(matched[i].Header, start, end));
+            }
+
+            return knownColumns;
+        }
+
+        // Fallback for other Windows locales: split on 2+ spaces.
+        var columns = new List<ColumnSpan>();
         var matches = HeaderColumnRegex().Matches(headerLine);
         for (var i = 0; i < matches.Count; i++)
         {
@@ -515,6 +570,27 @@ public static partial class WinGetOutputParser
         }
 
         return columns;
+    }
+
+    private static bool RangeOccupied(bool[] occupied, int start, int end)
+    {
+        for (var i = start; i < end; i++)
+        {
+            if (occupied[i])
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void MarkOccupied(bool[] occupied, int start, int end)
+    {
+        for (var i = start; i < end; i++)
+        {
+            occupied[i] = true;
+        }
     }
 
     private static int FindColumnIndex(IReadOnlyList<ColumnSpan> columns, params string[] names)
@@ -553,7 +629,6 @@ public static partial class WinGetOutputParser
                 continue;
             }
 
-            // If wide Unicode characters shifted the line so target lands mid-word, nudge to nearest space boundary.
             if (target > 0 && !char.IsWhiteSpace(line[target - 1]) && !char.IsWhiteSpace(line[target]))
             {
                 var left = target;

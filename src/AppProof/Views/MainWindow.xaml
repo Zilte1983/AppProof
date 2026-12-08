@@ -2,26 +2,623 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="AppProof"
-        Width="1180"
-        Height="740"
-        MinWidth="960"
-        MinHeight="560"
+        Width="1360"
+        Height="780"
+        MinWidth="1160"
+        MinHeight="620"
+        Background="{StaticResource AppProofWindowBackgroundBrush}"
+        Foreground="{StaticResource AppProofTextPrimaryBrush}"
         WindowStartupLocation="CenterScreen"
         Icon="pack://application:,,,/Assets/app.ico">
-    <Grid Margin="16">
-        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-            <Image Source="pack://application:,,,/Assets/app-icon.png"
-                   Width="64"
-                   Height="64"
-                   Margin="0,0,0,12" />
-            <TextBlock Text="AppProof"
-                       FontSize="22"
-                       FontWeight="SemiBold"
-                       HorizontalAlignment="Center" />
-            <TextBlock Text="Fase 1 basisproject gereed"
-                       Opacity="0.7"
-                       Margin="0,4,0,0"
-                       HorizontalAlignment="Center" />
-        </StackPanel>
+    <Grid Background="{StaticResource AppProofWindowBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="3" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Brand gradient accent bar matching the AppProof icon -->
+        <Border Grid.Row="0" Background="{StaticResource AppProofGradientBrush}" />
+
+        <Grid Grid.Row="1" Margin="14,12,14,14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Row 0: Fixed-position primary toolbar (zero layout shift) -->
+            <Grid Grid.Row="0" Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="42" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="108" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="122" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="108" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="114" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="210" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="108" />
+                </Grid.ColumnDefinitions>
+
+                <!-- AppProof icon badge on a subtle frosted highlight so the icon pops sharply -->
+                <Border Grid.Column="0"
+                        Width="36"
+                        Height="36"
+                        CornerRadius="8"
+                        Background="#28D8F3FF"
+                        BorderBrush="{StaticResource AppProofAccentBorderBrush}"
+                        BorderThickness="1"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        ToolTip="AppProof">
+                    <Image Source="pack://application:,,,/Assets/app-icon.png"
+                           Width="28"
+                           Height="28"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                </Border>
+
+                <Button Grid.Column="2"
+                        Width="108"
+                        Style="{StaticResource FixedToolbarButtonStyle}"
+                        Command="{Binding ScanCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE72C;" Style="{StaticResource FluentGlyphStyle}" />
+                        <TextBlock Text="Scannen" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button Grid.Column="4"
+                        Width="122"
+                        Style="{StaticResource FixedToolbarButtonStyle}"
+                        Command="{Binding ToggleSelectAllCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE762;" Style="{StaticResource FluentGlyphStyle}" />
+                        <TextBlock Text="Alles / Niets" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Search box with embedded Fluent search glyph and fixed clear button -->
+                <Grid Grid.Column="6" VerticalAlignment="Center">
+                    <TextBox Height="34"
+                             Padding="30,0,30,0"
+                             VerticalContentAlignment="Center"
+                             Background="{StaticResource AppProofSubtleSurfaceBrush}"
+                             Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                             CaretBrush="{StaticResource AppProofAccentTealBrush}"
+                             BorderBrush="{StaticResource AppProofBorderBrush}"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="Zoek op appnaam of pakket-ID" />
+                    <TextBlock Text="&#xE721;"
+                               FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                               FontSize="13"
+                               Foreground="{StaticResource AppProofAccentTealBrush}"
+                               Margin="10,0,0,0"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Center"
+                               IsHitTestVisible="False" />
+                    <TextBlock Text="Zoek op naam of pakket-ID..."
+                               Margin="32,0,32,0"
+                               VerticalAlignment="Center"
+                               Foreground="{StaticResource AppProofTextMutedBrush}"
+                               IsHitTestVisible="False">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SearchText}" Value="">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Button Width="26"
+                            Height="26"
+                            Margin="0,0,4,0"
+                            Padding="0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            FocusVisualStyle="{x:Null}"
+                            ToolTip="Zoekveld wissen"
+                            Command="{Binding ClearSearchCommand}">
+                        <TextBlock Text="&#xE711;"
+                                   FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                   FontSize="10"
+                                   Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                   VerticalAlignment="Center"
+                                   HorizontalAlignment="Center" />
+                    </Button>
+                </Grid>
+
+                <Button Grid.Column="8"
+                        Width="108"
+                        Style="{StaticResource FixedToolbarButtonStyle}"
+                        Click="AllPinsButton_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE718;" Style="{StaticResource FluentGlyphTealStyle}" />
+                        <TextBlock Text="Alle pins" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button Grid.Column="10"
+                        Width="114"
+                        Style="{StaticResource FixedToolbarButtonStyle}"
+                        Click="ScheduleButton_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE787;" Style="{StaticResource FluentGlyphTealStyle}" />
+                        <TextBlock Text="Planning" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button Grid.Column="12"
+                        Width="210"
+                        Style="{StaticResource FixedAccentButtonStyle}"
+                        Command="{Binding UpdateSelectedCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE896;" Style="{StaticResource FluentGlyphOnAccentStyle}" />
+                        <TextBlock Text="{Binding UpdateButtonText}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button Grid.Column="14"
+                        Width="108"
+                        Style="{StaticResource FixedToolbarButtonStyle}"
+                        Command="{Binding CancelUpdateCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE711;" Style="{StaticResource FluentGlyphStyle}" />
+                        <TextBlock Text="Annuleren" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- Row 1: Filter bar -->
+            <Grid Grid.Row="1" Margin="2,0,2,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="22" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <CheckBox Grid.Column="0"
+                          Content="Verberg bèta-/testversies"
+                          Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                          IsChecked="{Binding HideBetaVersions}"
+                          VerticalAlignment="Center" />
+
+                <CheckBox Grid.Column="2"
+                          Content="Toon vastgepinde apps"
+                          Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                          IsChecked="{Binding ShowPinnedApps}"
+                          VerticalAlignment="Center" />
+
+                <Border Grid.Column="4"
+                        Background="{StaticResource AppProofAccentSoftBrush}"
+                        BorderBrush="{StaticResource AppProofBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="5"
+                        Padding="10,4"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="{Binding FilterSummaryText}"
+                               Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                               FontWeight="SemiBold"
+                               FontSize="12" />
+                </Border>
+            </Grid>
+
+            <!-- Row 2: Main split area (DataGrid + GridSplitter + Details panel) -->
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MinWidth="700" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="360" MinWidth="270" MaxWidth="520" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left: Updates DataGrid card -->
+                <Border Grid.Column="0"
+                        Background="{StaticResource AppProofSurfaceBrush}"
+                        BorderThickness="1"
+                        BorderBrush="{StaticResource AppProofBorderBrush}"
+                        CornerRadius="8"
+                        ClipToBounds="True">
+                    <DataGrid x:Name="UpdatesDataGrid"
+                              Style="{StaticResource AppProofDataGridStyle}"
+                              ItemsSource="{Binding FilteredUpdates}"
+                              SelectedItem="{Binding SelectedPackage, Mode=TwoWay}"
+                              AutoGenerateColumns="False">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow" BasedOn="{StaticResource AppProofDataGridRowStyle}">
+                                <Setter Property="ToolTip" Value="{Binding PinTooltip}" />
+                                <EventSetter Event="ContextMenuOpening" Handler="DataGridRow_ContextMenuOpening" />
+                                <Setter Property="ContextMenu">
+                                    <Setter.Value>
+                                        <ContextMenu />
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                                        <Setter Property="Opacity" Value="0.70" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsUpdated}" Value="True">
+                                        <Setter Property="Opacity" Value="0.48" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
+
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Update" Width="70" CanUserResize="False">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  IsEnabled="{Binding CanSelectForUpdate}"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTextColumn Header="Naam"
+                                                Binding="{Binding Name}"
+                                                ElementStyle="{StaticResource DataGridCellTextStyle}"
+                                                IsReadOnly="True"
+                                                Width="1.2*"
+                                                MinWidth="150" />
+
+                            <DataGridTextColumn Header="Pakket-ID"
+                                                Binding="{Binding Id}"
+                                                ElementStyle="{StaticResource DataGridMutedTextStyle}"
+                                                IsReadOnly="True"
+                                                Width="1.25*"
+                                                MinWidth="160" />
+
+                            <DataGridTextColumn Header="Huidige versie"
+                                                Binding="{Binding CurrentVersion}"
+                                                ElementStyle="{StaticResource DataGridMutedTextStyle}"
+                                                IsReadOnly="True"
+                                                Width="120" />
+
+                            <DataGridTextColumn Header="Nieuwe versie"
+                                                Binding="{Binding AvailableVersion}"
+                                                ElementStyle="{StaticResource DataGridNewVersionTextStyle}"
+                                                IsReadOnly="True"
+                                                Width="120" />
+
+                            <!-- Vastgepind: één duidelijke 4-opties dropdown per rij -->
+                            <DataGridTemplateColumn Header="Vastgepind" Width="136" CanUserResize="False">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource PinChoiceButtonStyle}"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                IsEnabled="{Binding CanModifyPin}"
+                                                Tag="{Binding}"
+                                                Click="PinChoiceButton_Click"
+                                                ToolTip="Kies uit: Niet gepind, Standaard pin, Alles blokkeren of Hoofdversie">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="14" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0"
+                                                           Text="{Binding PinChoiceLabel}"
+                                                           VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="1"
+                                                           Text="&#xE70D;"
+                                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                                           FontSize="9"
+                                                           Foreground="{StaticResource AppProofAccentTealBrush}"
+                                                           HorizontalAlignment="Right"
+                                                           VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTextColumn Header="Status"
+                                                Binding="{Binding Status}"
+                                                ElementStyle="{StaticResource DataGridCellTextStyle}"
+                                                IsReadOnly="True"
+                                                Width="155" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Border>
+
+                <!-- Resizable splitter -->
+                <GridSplitter Grid.Column="1"
+                              Width="6"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Stretch"
+                              Background="Transparent"
+                              ShowsPreview="True" />
+
+                <!-- Right: Update Details Panel (winget show) -->
+                <Border Grid.Column="2"
+                        Padding="16"
+                        Background="{StaticResource AppProofSurfaceBrush}"
+                        BorderThickness="1"
+                        BorderBrush="{StaticResource AppProofBorderBrush}"
+                        CornerRadius="8">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Panel Header -->
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBlock Text="&#xE946;" Style="{StaticResource FluentGlyphTealStyle}" FontSize="15" />
+                            <TextBlock Text="Wat zit er in de update?"
+                                       FontSize="15"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <!-- Selected package summary -->
+                        <StackPanel Grid.Row="1" Margin="0,0,0,12">
+                            <TextBlock FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                       TextTrimming="CharacterEllipsis">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="{Binding SelectedPackage.Name}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasSelectedPackage}" Value="False">
+                                                <Setter Property="Text" Value="Geen app geselecteerd" />
+                                                <Setter Property="Foreground" Value="{StaticResource AppProofTextMutedBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+
+                            <Border Background="{StaticResource AppProofAccentSoftBrush}"
+                                    BorderBrush="{StaticResource AppProofBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="4"
+                                    Padding="8,3"
+                                    Margin="0,6,0,0"
+                                    HorizontalAlignment="Left"
+                                    Height="26">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Opacity" Value="1" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasSelectedPackage}" Value="False">
+                                                <Setter Property="Opacity" Value="0" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="{Binding SelectedVersionTransition}"
+                                           Foreground="{StaticResource AppProofAccentTealBrush}"
+                                           FontWeight="SemiBold"
+                                           FontSize="12"
+                                           VerticalAlignment="Center" />
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Release date row -->
+                        <Grid Grid.Row="2" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="96" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       Text="Releasedatum:"
+                                       Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                       FontSize="12" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding ReleaseDateDisplayText}"
+                                       Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold" />
+                        </Grid>
+
+                        <!-- Scrollable Release Notes box -->
+                        <Grid Grid.Row="3" Margin="0,0,0,14">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0"
+                                       Text="Release notes"
+                                       Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                       FontSize="12"
+                                       Margin="0,0,0,6" />
+                            <TextBox Grid.Row="1"
+                                     Text="{Binding ReleaseNotesDisplayText, Mode=OneWay}"
+                                     IsReadOnly="True"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto"
+                                     HorizontalScrollBarVisibility="Disabled"
+                                     AcceptsReturn="True"
+                                     Background="{StaticResource AppProofSubtleSurfaceBrush}"
+                                     Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                     BorderBrush="{StaticResource AppProofBorderBrush}"
+                                     Padding="10"
+                                     FontSize="12" />
+                        </Grid>
+
+                        <!-- Fixed action buttons (disabled instead of collapsed so they never shift) -->
+                        <Grid Grid.Row="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button Grid.Column="0"
+                                    Style="{StaticResource FixedToolbarButtonStyle}"
+                                    Command="{Binding OpenChangelogCommand}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8A7;" Style="{StaticResource FluentGlyphStyle}" />
+                                    <TextBlock Text="Open changelog" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Grid.Column="2"
+                                    Style="{StaticResource FixedToolbarButtonStyle}"
+                                    Command="{Binding OpenWebsiteCommand}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE774;" Style="{StaticResource FluentGlyphTealStyle}" />
+                                    <TextBlock Text="Website" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Row 3: Expandable Live WinGet Log -->
+            <Border Grid.Row="3"
+                    Margin="0,10,0,8"
+                    Background="{StaticResource AppProofSurfaceBrush}"
+                    BorderBrush="{StaticResource AppProofBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8">
+                <Expander Style="{StaticResource BottomLogExpanderStyle}"
+                          IsExpanded="{Binding IsLogExpanded}">
+                    <Expander.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE756;" Style="{StaticResource FluentGlyphTealStyle}" />
+                            <TextBlock Text="Live WinGet-log"
+                                       Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                       VerticalAlignment="Center"
+                                       FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Expander.Header>
+                    <Grid Margin="0,6,0,6">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="140" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBox x:Name="LogTextBox"
+                                 Grid.Row="0"
+                                 Text="{Binding LogText, Mode=OneWay}"
+                                 IsReadOnly="True"
+                                 FontFamily="Cascadia Mono, Consolas"
+                                 FontSize="11.5"
+                                 Background="{StaticResource AppProofSubtleSurfaceBrush}"
+                                 Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                 BorderBrush="{StaticResource AppProofBorderBrush}"
+                                 TextWrapping="NoWrap"
+                                 VerticalScrollBarVisibility="Auto"
+                                 HorizontalScrollBarVisibility="Auto"
+                                 TextChanged="LogTextBox_TextChanged" />
+
+                        <Grid Grid.Row="1" Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="96" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="88" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button Grid.Column="1"
+                                    Width="96"
+                                    Height="30"
+                                    Style="{StaticResource FixedToolbarButtonStyle}"
+                                    Command="{Binding CopyLogCommand}"
+                                    Content="Kopiëren" />
+
+                            <Button Grid.Column="3"
+                                    Width="88"
+                                    Height="30"
+                                    Style="{StaticResource FixedToolbarButtonStyle}"
+                                    Command="{Binding ClearLogCommand}"
+                                    Content="Wissen" />
+                        </Grid>
+                    </Grid>
+                </Expander>
+            </Border>
+
+            <!-- Row 4: Fixed Bottom Status Bar + Prominent Gradient Progress + Fixed Elevate Slot (zero shift) -->
+            <Grid Grid.Row="4" MinHeight="34">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="360" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="380" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="214" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0"
+                           Text="{Binding StatusMessage}"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Foreground="{StaticResource AppProofTextSecondaryBrush}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Grid.ColumnSpan" Value="3" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsProgressVisible}" Value="True">
+                                    <Setter Property="Grid.ColumnSpan" Value="1" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+
+                <ProgressBar Grid.Column="2"
+                             Width="380"
+                             Height="10"
+                             VerticalAlignment="Center"
+                             Minimum="0"
+                             Maximum="{Binding ProgressMaximum, Mode=OneWay}"
+                             Value="{Binding ProgressValue, Mode=OneWay}"
+                             IsIndeterminate="{Binding IsProgressIndeterminate, Mode=OneWay}">
+                    <ProgressBar.Style>
+                        <Style TargetType="ProgressBar" BasedOn="{StaticResource AppProofProgressBarStyle}">
+                            <Setter Property="Visibility" Value="Hidden" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsProgressVisible}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ProgressBar.Style>
+                </ProgressBar>
+
+                <Button Grid.Column="4"
+                        Width="214"
+                        Command="{Binding RestartAsAdminCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource FixedToolbarButtonStyle}">
+                            <Setter Property="Visibility" Value="Hidden" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsNotAdministrator}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE83D;" Style="{StaticResource FluentGlyphStyle}" />
+                        <TextBlock Text="Herstart als Administrator" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Grid>
     </Grid>
 </Window>

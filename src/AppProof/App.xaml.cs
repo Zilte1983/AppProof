@@ -1,16 +1,134 @@
 using System.Windows;
+using AppProof.Models;
+using AppProof.Services;
+using AppProof.ViewModels;
 using AppProof.Views;
+using Microsoft.Toolkit.Uwp.Notifications;
 
 namespace AppProof;
 
 public partial class App : Application
 {
-    protected override void OnStartup(StartupEventArgs e)
+    private MainWindow? _mainWindow;
+    private MainViewModel? _mainViewModel;
+
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
-        var mainWindow = new MainWindow();
-        MainWindow = mainWindow;
-        mainWindow.Show();
+        var args = e.Args ?? [];
+        var isCheckOnly = args.Any(a => string.Equals(a, "--check-only", StringComparison.OrdinalIgnoreCase));
+        var isCleanup = args.Any(a => string.Equals(a, "--cleanup", StringComparison.OrdinalIgnoreCase));
+        var isToastActivated = ToastNotificationManagerCompat.WasCurrentProcessToastActivated()
+            || args.Any(a => string.Equals(a, "-ToastActivated", StringComparison.OrdinalIgnoreCase));
+
+        var settingsService = new SettingsService();
+        var taskSchedulerService = new TaskSchedulerService();
+        var cleanupService = new CleanupService(taskSchedulerService, settingsService);
+        var winGetService = new WinGetService();
+
+        if (isCleanup)
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            try
+            {
+                await cleanupService.CleanupAsync(deleteSettings: true);
+            }
+            finally
+            {
+                Shutdown(0);
+            }
+
+            return;
+        }
+
+        if (isCheckOnly)
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            try
+            {
+                await RunBackgroundCheckAsync(winGetService, settingsService);
+            }
+            finally
+            {
+                Shutdown(0);
+            }
+
+            return;
+        }
+
+        ToastNotificationManagerCompat.OnActivated += OnToastActivatedWhileRunning;
+
+        _mainViewModel = new MainViewModel(winGetService, settingsService, taskSchedulerService, cleanupService);
+        _mainWindow = new MainWindow(_mainViewModel, openedFromToast: isToastActivated);
+        MainWindow = _mainWindow;
+        _mainWindow.Show();
+    }
+
+    private void OnToastActivatedWhileRunning(ToastNotificationActivatedEventArgsCompat e)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_mainWindow is null || _mainViewModel is null)
+            {
+                return;
+            }
+
+            if (_mainWindow.WindowState == WindowState.Minimized)
+            {
+                _mainWindow.WindowState = WindowState.Normal;
+            }
+
+            _mainWindow.Activate();
+            _mainWindow.Topmost = true;
+            _mainWindow.Topmost = false;
+
+            var snapshot = _mainViewModel.SettingsService.LoadLastScan();
+            if (snapshot is not null && snapshot.Items.Count > 0)
+            {
+                _mainViewModel.LoadSnapshot(snapshot);
+            }
+        });
+    }
+
+    private static async Task RunBackgroundCheckAsync(WinGetService winGetService, SettingsService settingsService)
+    {
+        try
+        {
+            var settings = settingsService.LoadSettings();
+            var scanResult = await winGetService.ScanAsync().ConfigureAwait(false);
+
+            var snapshot = new ScanSnapshot
+            {
+                ScannedAt = DateTimeOffset.Now,
+                Items = scanResult.Updates.Select(u => new ScanSnapshotItem
+                {
+                    Name = u.Name,
+                    Id = u.Id,
+                    CurrentVersion = u.CurrentVersion,
+                    AvailableVersion = u.AvailableVersion,
+                    Source = u.Source,
+                    IsPinned = u.IsPinned,
+                    PinType = u.PinType,
+                    PinnedVersion = u.PinnedVersion
+                }).ToList(),
+                Pins = scanResult.Pins
+            };
+            settingsService.SaveLastScan(snapshot);
+
+            var actionable = scanResult.Updates
+                .Where(u => !u.IsPinned)
+                .Where(u => !settings.HideBetaVersions || !BetaVersionFilter.IsPreRelease(u.Id, u.AvailableVersion))
+                .ToList();
+
+            if (actionable.Count > 0)
+            {
+                NotificationService.ShowUpdatesAvailableToast(actionable);
+            }
+        }
+        catch
+        {
+            // Background checks fail silently without blocking or popping error dialogs.
+        }
     }
 }
