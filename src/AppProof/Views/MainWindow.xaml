@@ -6,15 +6,17 @@
         Height="780"
         MinWidth="1120"
         MinHeight="620"
+        Background="{StaticResource AppProofWindowBackgroundBrush}"
+        Foreground="{StaticResource AppProofTextPrimaryBrush}"
         WindowStartupLocation="CenterScreen"
         Icon="pack://application:,,,/Assets/app.ico">
-    <Grid>
+    <Grid Background="{StaticResource AppProofWindowBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="3" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Subtle AppProof brand gradient accent bar -->
+        <!-- Brand gradient accent bar matching the AppProof icon -->
         <Border Grid.Row="0" Background="{StaticResource AppProofGradientBrush}" />
 
         <Grid Grid.Row="1" Margin="14,12,14,14">
@@ -69,12 +71,15 @@
                     <TextBox Height="34"
                              Padding="30,0,30,0"
                              VerticalContentAlignment="Center"
+                             Background="{StaticResource AppProofSurfaceBrush}"
+                             Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                             BorderBrush="{StaticResource AppProofBorderBrush}"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                              ToolTip="Zoek op appnaam of pakket-ID" />
                     <TextBlock Text="&#xE721;"
                                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                FontSize="13"
-                               Foreground="{StaticResource AppProofAccentBrush}"
+                               Foreground="{StaticResource AppProofAccentTealBrush}"
                                Margin="10,0,0,0"
                                HorizontalAlignment="Left"
                                VerticalAlignment="Center"
@@ -82,7 +87,7 @@
                     <TextBlock Text="Zoek op naam of pakket-ID..."
                                Margin="32,0,32,0"
                                VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                               Foreground="{StaticResource AppProofTextMutedBrush}"
                                IsHitTestVisible="False">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -109,6 +114,7 @@
                         <TextBlock Text="&#xE711;"
                                    FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                    FontSize="10"
+                                   Foreground="{StaticResource AppProofTextSecondaryBrush}"
                                    VerticalAlignment="Center"
                                    HorizontalAlignment="Center" />
                     </Button>
@@ -119,7 +125,7 @@
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         Click="AllPinsButton_Click">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE718;" Style="{StaticResource FluentGlyphStyle}" />
+                        <TextBlock Text="&#xE718;" Style="{StaticResource FluentGlyphTealStyle}" />
                         <TextBlock Text="Alle pins" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
@@ -129,7 +135,7 @@
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         Click="ScheduleButton_Click">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE787;" Style="{StaticResource FluentGlyphStyle}" />
+                        <TextBlock Text="&#xE787;" Style="{StaticResource FluentGlyphTealStyle}" />
                         <TextBlock Text="Planning" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
@@ -167,21 +173,26 @@
 
                 <CheckBox Grid.Column="0"
                           Content="Verberg bèta-/testversies"
+                          Foreground="{StaticResource AppProofTextPrimaryBrush}"
                           IsChecked="{Binding HideBetaVersions}"
                           VerticalAlignment="Center" />
 
                 <CheckBox Grid.Column="2"
                           Content="Toon vastgepinde apps"
+                          Foreground="{StaticResource AppProofTextPrimaryBrush}"
                           IsChecked="{Binding ShowPinnedApps}"
                           VerticalAlignment="Center" />
 
                 <Border Grid.Column="4"
                         Background="{StaticResource AppProofAccentSoftBrush}"
-                        CornerRadius="4"
+                        BorderBrush="{StaticResource AppProofBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="5"
                         Padding="10,4"
                         VerticalAlignment="Center">
                     <TextBlock Text="{Binding FilterSummaryText}"
-                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                               FontWeight="SemiBold"
                                FontSize="12" />
                 </Border>
             </Grid>
@@ -196,9 +207,9 @@
 
                 <!-- Left: Updates DataGrid card -->
                 <Border Grid.Column="0"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{StaticResource AppProofSurfaceBrush}"
                         BorderThickness="1"
-                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                        BorderBrush="{StaticResource AppProofBorderBrush}"
                         CornerRadius="8"
                         ClipToBounds="True">
                     <DataGrid x:Name="UpdatesDataGrid"
@@ -235,7 +246,6 @@
                         </DataGrid.RowStyle>
 
                         <DataGrid.Columns>
-                            <!-- Update checkbox column -->
                             <DataGridTemplateColumn Header="Update" Width="70" CanUserResize="False">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -273,7 +283,6 @@
                                                 IsReadOnly="True"
                                                 Width="124" />
 
-                            <!-- Pinned checkbox + pin type summary -->
                             <DataGridTemplateColumn Header="Vastgepind" Width="114" CanUserResize="False">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -289,7 +298,7 @@
                                             <TextBlock Text="{Binding PinSummary}"
                                                        Margin="4,0,0,0"
                                                        FontSize="11"
-                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                       Foreground="{StaticResource AppProofTextSecondaryBrush}"
                                                        VerticalAlignment="Center"
                                                        TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
@@ -317,9 +326,9 @@
                 <!-- Right: Update Details Panel (winget show) -->
                 <Border Grid.Column="2"
                         Padding="16"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{StaticResource AppProofSurfaceBrush}"
                         BorderThickness="1"
-                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                        BorderBrush="{StaticResource AppProofBorderBrush}"
                         CornerRadius="8">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -332,10 +341,11 @@
 
                         <!-- Panel Header -->
                         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
-                            <TextBlock Text="&#xE946;" Style="{StaticResource FluentGlyphStyle}" FontSize="15" />
+                            <TextBlock Text="&#xE946;" Style="{StaticResource FluentGlyphTealStyle}" FontSize="15" />
                             <TextBlock Text="Wat zit er in de update?"
                                        FontSize="15"
                                        FontWeight="SemiBold"
+                                       Foreground="{StaticResource AppProofTextPrimaryBrush}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
 
@@ -343,6 +353,7 @@
                         <StackPanel Grid.Row="1" Margin="0,0,0,12">
                             <TextBlock FontSize="14"
                                        FontWeight="SemiBold"
+                                       Foreground="{StaticResource AppProofTextPrimaryBrush}"
                                        TextTrimming="CharacterEllipsis">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
@@ -350,7 +361,7 @@
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding HasSelectedPackage}" Value="False">
                                                 <Setter Property="Text" Value="Geen app geselecteerd" />
-                                                <Setter Property="Opacity" Value="0.6" />
+                                                <Setter Property="Foreground" Value="{StaticResource AppProofTextMutedBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -358,8 +369,10 @@
                             </TextBlock>
 
                             <Border Background="{StaticResource AppProofAccentSoftBrush}"
+                                    BorderBrush="{StaticResource AppProofBorderBrush}"
+                                    BorderThickness="1"
                                     CornerRadius="4"
-                                    Padding="8,4"
+                                    Padding="8,3"
                                     Margin="0,6,0,0"
                                     HorizontalAlignment="Left"
                                     Height="26">
@@ -374,7 +387,7 @@
                                     </Style>
                                 </Border.Style>
                                 <TextBlock Text="{Binding SelectedVersionTransition}"
-                                           Foreground="{StaticResource AppProofAccentBrush}"
+                                           Foreground="{StaticResource AppProofAccentTealBrush}"
                                            FontWeight="SemiBold"
                                            FontSize="12"
                                            VerticalAlignment="Center" />
@@ -389,10 +402,11 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0"
                                        Text="Releasedatum:"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                       Foreground="{StaticResource AppProofTextSecondaryBrush}"
                                        FontSize="12" />
                             <TextBlock Grid.Column="1"
                                        Text="{Binding ReleaseDateDisplayText}"
+                                       Foreground="{StaticResource AppProofTextPrimaryBrush}"
                                        FontSize="12"
                                        FontWeight="SemiBold" />
                         </Grid>
@@ -406,7 +420,7 @@
 
                             <TextBlock Grid.Row="0"
                                        Text="Release notes"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                       Foreground="{StaticResource AppProofTextSecondaryBrush}"
                                        FontSize="12"
                                        Margin="0,0,0,6" />
                             <TextBox Grid.Row="1"
@@ -416,9 +430,9 @@
                                      VerticalScrollBarVisibility="Auto"
                                      HorizontalScrollBarVisibility="Disabled"
                                      AcceptsReturn="True"
-                                     Background="{DynamicResource LayerFillColorDefaultBrush}"
-                                     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                     Background="{StaticResource AppProofSubtleSurfaceBrush}"
+                                     Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                     BorderBrush="{StaticResource AppProofBorderBrush}"
                                      Padding="10"
                                      FontSize="12" />
                         </Grid>
@@ -444,7 +458,7 @@
                                     Style="{StaticResource FixedToolbarButtonStyle}"
                                     Command="{Binding OpenWebsiteCommand}">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE774;" Style="{StaticResource FluentGlyphStyle}" />
+                                    <TextBlock Text="&#xE774;" Style="{StaticResource FluentGlyphTealStyle}" />
                                     <TextBlock Text="Website" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
@@ -454,58 +468,70 @@
             </Grid>
 
             <!-- Row 3: Expandable Live WinGet Log -->
-            <Expander Grid.Row="3"
-                      Margin="0,10,0,8"
-                      IsExpanded="{Binding IsLogExpanded}">
-                <Expander.Header>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE756;" Style="{StaticResource FluentGlyphStyle}" />
-                        <TextBlock Text="Live WinGet-log" VerticalAlignment="Center" FontWeight="SemiBold" />
-                    </StackPanel>
-                </Expander.Header>
-                <Grid Margin="0,6,0,0">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="140" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+            <Border Grid.Row="3"
+                    Margin="0,10,0,8"
+                    Background="{StaticResource AppProofSurfaceBrush}"
+                    BorderBrush="{StaticResource AppProofBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8">
+                <Expander IsExpanded="{Binding IsLogExpanded}"
+                          Background="Transparent"
+                          BorderThickness="0"
+                          Padding="10,4">
+                    <Expander.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE756;" Style="{StaticResource FluentGlyphTealStyle}" />
+                            <TextBlock Text="Live WinGet-log"
+                                       Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                       VerticalAlignment="Center"
+                                       FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Expander.Header>
+                    <Grid Margin="0,6,0,6">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="140" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
 
-                    <TextBox x:Name="LogTextBox"
-                             Grid.Row="0"
-                             Text="{Binding LogText, Mode=OneWay}"
-                             IsReadOnly="True"
-                             FontFamily="Cascadia Mono, Consolas"
-                             FontSize="11.5"
-                             Background="{DynamicResource LayerFillColorDefaultBrush}"
-                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                             TextWrapping="NoWrap"
-                             VerticalScrollBarVisibility="Auto"
-                             HorizontalScrollBarVisibility="Auto"
-                             TextChanged="LogTextBox_TextChanged" />
+                        <TextBox x:Name="LogTextBox"
+                                 Grid.Row="0"
+                                 Text="{Binding LogText, Mode=OneWay}"
+                                 IsReadOnly="True"
+                                 FontFamily="Cascadia Mono, Consolas"
+                                 FontSize="11.5"
+                                 Background="{StaticResource AppProofSubtleSurfaceBrush}"
+                                 Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                 BorderBrush="{StaticResource AppProofBorderBrush}"
+                                 TextWrapping="NoWrap"
+                                 VerticalScrollBarVisibility="Auto"
+                                 HorizontalScrollBarVisibility="Auto"
+                                 TextChanged="LogTextBox_TextChanged" />
 
-                    <Grid Grid.Row="1" Margin="0,6,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="96" />
-                            <ColumnDefinition Width="8" />
-                            <ColumnDefinition Width="88" />
-                        </Grid.ColumnDefinitions>
+                        <Grid Grid.Row="1" Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="96" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="88" />
+                            </Grid.ColumnDefinitions>
 
-                        <Button Grid.Column="1"
-                                Width="96"
-                                Height="30"
-                                Style="{StaticResource FixedToolbarButtonStyle}"
-                                Command="{Binding CopyLogCommand}"
-                                Content="Kopiëren" />
+                            <Button Grid.Column="1"
+                                    Width="96"
+                                    Height="30"
+                                    Style="{StaticResource FixedToolbarButtonStyle}"
+                                    Command="{Binding CopyLogCommand}"
+                                    Content="Kopiëren" />
 
-                        <Button Grid.Column="3"
-                                Width="88"
-                                Height="30"
-                                Style="{StaticResource FixedToolbarButtonStyle}"
-                                Command="{Binding ClearLogCommand}"
-                                Content="Wissen" />
+                            <Button Grid.Column="3"
+                                    Width="88"
+                                    Height="30"
+                                    Style="{StaticResource FixedToolbarButtonStyle}"
+                                    Command="{Binding ClearLogCommand}"
+                                    Content="Wissen" />
+                        </Grid>
                     </Grid>
-                </Grid>
-            </Expander>
+                </Expander>
+            </Border>
 
             <!-- Row 4: Fixed Bottom Status Bar + Progress + Elevate Button -->
             <Grid Grid.Row="4">
@@ -520,13 +546,14 @@
                            Text="{Binding StatusMessage}"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"
-                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                           Foreground="{StaticResource AppProofTextSecondaryBrush}" />
 
                 <ProgressBar Grid.Column="2"
                              Width="190"
                              Height="6"
                              VerticalAlignment="Center"
-                             Foreground="{StaticResource AppProofAccentBrush}"
+                             Background="{StaticResource AppProofBorderBrush}"
+                             Foreground="{StaticResource AppProofAccentBrightBrush}"
                              Minimum="0"
                              Maximum="{Binding ProgressMaximum, Mode=OneWay}"
                              Value="{Binding ProgressValue, Mode=OneWay}"

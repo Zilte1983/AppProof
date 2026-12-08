@@ -5,10 +5,12 @@
         Width="540"
         Height="510"
         ResizeMode="NoResize"
+        Background="{StaticResource AppProofWindowBackgroundBrush}"
+        Foreground="{StaticResource AppProofTextPrimaryBrush}"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
         Icon="pack://application:,,,/Assets/app.ico">
-    <Grid>
+    <Grid Background="{StaticResource AppProofWindowBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="3" />
             <RowDefinition Height="*" />
@@ -30,9 +32,10 @@
             <StackPanel Grid.Row="0" Margin="0,0,0,14">
                 <TextBlock Text="Stille achtergrondcontrole (Windows Taakplanner)"
                            FontSize="16"
-                           FontWeight="SemiBold" />
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource AppProofTextPrimaryBrush}" />
                 <TextBlock Text="{Binding CurrentTaskSummary}"
-                           Foreground="{StaticResource AppProofAccentBrush}"
+                           Foreground="{StaticResource AppProofAccentTealBrush}"
                            FontWeight="SemiBold"
                            Margin="0,4,0,0" />
             </StackPanel>
@@ -41,9 +44,9 @@
             <Border Grid.Row="1"
                     Padding="14"
                     Margin="0,0,0,12"
-                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    Background="{StaticResource AppProofSurfaceBrush}"
                     BorderThickness="1"
-                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                    BorderBrush="{StaticResource AppProofBorderBrush}"
                     CornerRadius="8">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -104,11 +107,12 @@
             <Border Grid.Row="2"
                     Padding="14,11"
                     Margin="0,0,0,12"
-                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    Background="{StaticResource AppProofSurfaceBrush}"
                     BorderThickness="1"
-                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                    BorderBrush="{StaticResource AppProofBorderBrush}"
                     CornerRadius="8">
                 <CheckBox Content="Automatisch scannen zodra AppProof wordt geopend"
+                          Foreground="{StaticResource AppProofTextPrimaryBrush}"
                           IsChecked="{Binding AutoScanOnStartup}"
                           VerticalContentAlignment="Center" />
             </Border>
@@ -117,9 +121,9 @@
             <Border Grid.Row="3"
                     Padding="14,11"
                     Margin="0,0,0,10"
-                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    Background="{StaticResource AppProofSurfaceBrush}"
                     BorderThickness="1"
-                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                    BorderBrush="{StaticResource AppProofBorderBrush}"
                     CornerRadius="8">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -128,9 +132,11 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                        <TextBlock Text="Netjes opruimen voor verwijderen" FontWeight="SemiBold" />
+                        <TextBlock Text="Netjes opruimen voor verwijderen"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource AppProofTextPrimaryBrush}" />
                         <TextBlock Text="Verwijdert de Taakplanner-taak, melding-koppeling en instellingen."
-                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Foreground="{StaticResource AppProofTextSecondaryBrush}"
                                    TextWrapping="Wrap"
                                    FontSize="12" />
                     </StackPanel>
@@ -153,7 +159,7 @@
                        Text="{Binding StatusMessage}"
                        TextWrapping="Wrap"
                        VerticalAlignment="Top"
-                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                       Foreground="{StaticResource AppProofTextSecondaryBrush}"
                        FontSize="12" />
 
             <!-- Bottom action buttons (fixed widths) -->

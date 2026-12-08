@@ -6,10 +6,12 @@
         Height="480"
         MinWidth="680"
         MinHeight="380"
+        Background="{StaticResource AppProofWindowBackgroundBrush}"
+        Foreground="{StaticResource AppProofTextPrimaryBrush}"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
         Icon="pack://application:,,,/Assets/app.ico">
-    <Grid>
+    <Grid Background="{StaticResource AppProofWindowBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="3" />
             <RowDefinition Height="*" />
@@ -34,9 +36,10 @@
                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                     <TextBlock Text="Alle actieve WinGet-pins"
                                FontSize="16"
-                               FontWeight="SemiBold" />
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource AppProofTextPrimaryBrush}" />
                     <TextBlock Text="Overzicht van alle vastgepinde apps, inclusief apps zonder openstaande update."
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Foreground="{StaticResource AppProofTextSecondaryBrush}"
                                Margin="0,2,0,0" />
                 </StackPanel>
 
@@ -53,9 +56,9 @@
 
             <!-- Pins DataGrid -->
             <Border Grid.Row="1"
-                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    Background="{StaticResource AppProofSurfaceBrush}"
                     BorderThickness="1"
-                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                    BorderBrush="{StaticResource AppProofBorderBrush}"
                     CornerRadius="8"
                     ClipToBounds="True">
                 <Grid>
@@ -106,7 +109,7 @@
                                Visibility="{Binding HasNoPins, Converter={StaticResource BoolToVisibility}}"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Foreground="{StaticResource AppProofTextSecondaryBrush}"
                                IsHitTestVisible="False" />
                 </Grid>
             </Border>
@@ -122,7 +125,7 @@
                            Text="{Binding StatusText}"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"
-                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                           Foreground="{StaticResource AppProofTextSecondaryBrush}" />
 
                 <Button Grid.Column="1"
                         Width="96"
