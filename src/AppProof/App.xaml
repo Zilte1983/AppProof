@@ -320,7 +320,7 @@
             <Setter Property="CellStyle" Value="{StaticResource AppProofDataGridCellStyle}" />
             <Setter Property="RowStyle" Value="{StaticResource AppProofDataGridRowStyle}" />
         </Style>
-        <!-- Prominent AppProof gradient ProgressBar (blue -> cyan -> emerald teal, rounded) -->
+        <!-- Prominent AppProof gradient ProgressBar with smooth animated pill for scan & updates -->
         <Style x:Key="AppProofProgressBarStyle" TargetType="ProgressBar">
             <Setter Property="Height" Value="10" />
             <Setter Property="Background" Value="{StaticResource AppProofSubtleSurfaceBrush}" />
@@ -341,18 +341,40 @@
                                         HorizontalAlignment="Left"
                                         Background="{TemplateBinding Foreground}"
                                         CornerRadius="4" />
-                                <Border x:Name="PART_GlowRect"
-                                        Width="120"
+                                <Border x:Name="IndeterminatePill"
+                                        Width="140"
                                         HorizontalAlignment="Left"
                                         Background="{StaticResource AppProofGradientBrush}"
                                         CornerRadius="4"
-                                        Opacity="0" />
+                                        Visibility="Collapsed">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform x:Name="IndeterminateTranslate" X="-140" />
+                                    </Border.RenderTransform>
+                                </Border>
                             </Grid>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsIndeterminate" Value="True">
-                                <Setter TargetName="PART_Indicator" Property="Opacity" Value="0.18" />
-                                <Setter TargetName="PART_GlowRect" Property="Opacity" Value="1" />
+                                <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="IndeterminatePill" Property="Visibility" Value="Visible" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard x:Name="IndeterminateStoryboard">
+                                        <Storyboard RepeatBehavior="Forever">
+                                            <DoubleAnimation Storyboard.TargetName="IndeterminateTranslate"
+                                                             Storyboard.TargetProperty="X"
+                                                             From="-140"
+                                                             To="390"
+                                                             Duration="0:0:1.35">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <SineEase EasingMode="EaseInOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <StopStoryboard BeginStoryboardName="IndeterminateStoryboard" />
+                                </Trigger.ExitActions>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

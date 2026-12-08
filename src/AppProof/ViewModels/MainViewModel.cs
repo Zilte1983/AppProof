@@ -707,7 +707,7 @@ public sealed class MainViewModel : ViewModelBase
         var ct = _updateCts.Token;
 
         IsUpdating = true;
-        IsProgressIndeterminate = false;
+        IsProgressIndeterminate = queue.Count == 1;
         ProgressMaximum = queue.Count;
         ProgressValue = 0;
 
@@ -736,10 +736,25 @@ public sealed class MainViewModel : ViewModelBase
                 item.IsBusy = true;
                 item.Status = "Bijwerken...";
                 StatusMessage = $"Bijwerken ({i + 1}/{queue.Count}): {item.Name}...";
+                if (queue.Count > 1)
+                {
+                    ProgressValue = i + 0.15;
+                }
 
                 try
                 {
-                    var outcome = await _winGetService.UpgradePackageAsync(item.Id, AppendLog, ct);
+                    var itemIndex = i;
+                    var outcome = await _winGetService.UpgradePackageAsync(
+                        item.Id,
+                        line =>
+                        {
+                            AppendLog(line);
+                            if (queue.Count > 1)
+                            {
+                                UpdateMultiAppPhaseProgress(itemIndex, line);
+                            }
+                        },
+                        ct);
                     item.Status = outcome.StatusText;
 
                     if (outcome.Succeeded)
@@ -795,9 +810,49 @@ public sealed class MainViewModel : ViewModelBase
         }
         finally
         {
+            IsProgressIndeterminate = false;
             IsUpdating = false;
             ProgressValue = 0;
             NotifySelectionChanged();
+        }
+    }
+
+    private void UpdateMultiAppPhaseProgress(int itemIndex, string line)
+    {
+        double? nextProgress = null;
+        if (line.Contains("Starting package install", StringComparison.OrdinalIgnoreCase)
+            || line.Contains("installatie", StringComparison.OrdinalIgnoreCase))
+        {
+            nextProgress = itemIndex + 0.70;
+        }
+        else if (line.Contains("verified", StringComparison.OrdinalIgnoreCase)
+            || line.Contains("geverifieerd", StringComparison.OrdinalIgnoreCase))
+        {
+            nextProgress = itemIndex + 0.50;
+        }
+        else if (line.Contains("Downloading", StringComparison.OrdinalIgnoreCase)
+            || line.Contains("Downloaden", StringComparison.OrdinalIgnoreCase))
+        {
+            nextProgress = itemIndex + 0.30;
+        }
+
+        if (nextProgress is double target)
+        {
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher is not null && !dispatcher.CheckAccess())
+            {
+                dispatcher.BeginInvoke(() =>
+                {
+                    if (IsUpdating && target > ProgressValue)
+                    {
+                        ProgressValue = target;
+                    }
+                });
+            }
+            else if (IsUpdating && target > ProgressValue)
+            {
+                ProgressValue = target;
+            }
         }
     }
 
