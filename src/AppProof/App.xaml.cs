@@ -26,6 +26,8 @@ public partial class App : Application
         var taskSchedulerService = new TaskSchedulerService();
         var cleanupService = new CleanupService(taskSchedulerService, settingsService);
         var winGetService = new WinGetService();
+        var historyService = new HistoryService(settingsService.AppDataDirectory);
+        var aiAssistantService = new AiAssistantService();
 
         if (isCleanup)
         {
@@ -59,7 +61,13 @@ public partial class App : Application
 
         ToastNotificationManagerCompat.OnActivated += OnToastActivatedWhileRunning;
 
-        _mainViewModel = new MainViewModel(winGetService, settingsService, taskSchedulerService, cleanupService);
+        _mainViewModel = new MainViewModel(
+            winGetService,
+            settingsService,
+            taskSchedulerService,
+            cleanupService,
+            historyService,
+            aiAssistantService);
         _mainWindow = new MainWindow(_mainViewModel, openedFromToast: isToastActivated);
         MainWindow = _mainWindow;
         _mainWindow.Show();

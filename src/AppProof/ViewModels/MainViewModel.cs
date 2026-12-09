@@ -17,14 +17,18 @@ public sealed class MainViewModel : ViewModelBase
     private readonly SettingsService _settingsService;
     private readonly TaskSchedulerService _taskSchedulerService;
     private readonly CleanupService _cleanupService;
+    private readonly HistoryService _historyService;
+    private readonly AiAssistantService _aiAssistantService;
     private readonly AppSettings _settings;
     private readonly StringBuilder _logBuilder = new();
     private readonly object _logLock = new();
 
     private CancellationTokenSource? _detailsCts;
     private CancellationTokenSource? _updateCts;
+    private int _cliDetectionStarted;
 
     private List<PackagePinInfo> _allPins = [];
+    private IReadOnlyList<LocalAiCliTool> _availableLocalAiTools = [];
     private string _searchText = string.Empty;
     private bool _hideBetaVersions;
     private bool _showPinnedApps = true;
@@ -46,12 +50,16 @@ public sealed class MainViewModel : ViewModelBase
         WinGetService winGetService,
         SettingsService settingsService,
         TaskSchedulerService taskSchedulerService,
-        CleanupService cleanupService)
+        CleanupService cleanupService,
+        HistoryService? historyService = null,
+        AiAssistantService? aiAssistantService = null)
     {
         _winGetService = winGetService;
         _settingsService = settingsService;
         _taskSchedulerService = taskSchedulerService;
         _cleanupService = cleanupService;
+        _historyService = historyService ?? new HistoryService(settingsService.AppDataDirectory);
+        _aiAssistantService = aiAssistantService ?? new AiAssistantService();
 
         _settings = _settingsService.LoadSettings();
         _hideBetaVersions = _settings.HideBetaVersions;
@@ -81,11 +89,14 @@ public sealed class MainViewModel : ViewModelBase
     public ICollectionView FilteredUpdates { get; }
 
     public IReadOnlyList<PackagePinInfo> AllPins => _allPins;
+    public IReadOnlyList<LocalAiCliTool> AvailableLocalAiTools => _availableLocalAiTools;
     public AppSettings Settings => _settings;
     public WinGetService WinGetService => _winGetService;
     public SettingsService SettingsService => _settingsService;
     public TaskSchedulerService TaskSchedulerService => _taskSchedulerService;
     public CleanupService CleanupService => _cleanupService;
+    public HistoryService HistoryService => _historyService;
+    public AiAssistantService AiAssistantService => _aiAssistantService;
 
     public bool IsNotAdministrator => !ElevationService.IsRunningAsAdministrator();
     public bool AutoScanOnStartup => _settings.AutoScanOnStartup;
@@ -366,6 +377,8 @@ public sealed class MainViewModel : ViewModelBase
 
     public async Task InitializeAsync(bool openedFromToast)
     {
+        _ = DetectLocalAiToolsOnceAsync();
+
         if (openedFromToast)
         {
             var snapshot = _settingsService.LoadLastScan();
@@ -380,6 +393,80 @@ public sealed class MainViewModel : ViewModelBase
         {
             await ScanAsync();
         }
+    }
+
+    private async Task DetectLocalAiToolsOnceAsync()
+    {
+        if (Interlocked.Exchange(ref _cliDetectionStarted, 1) != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var detected = await _aiAssistantService.DetectInstalledCliToolsAsync().ConfigureAwait(false);
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher is null || dispatcher.CheckAccess())
+            {
+                _availableLocalAiTools = detected;
+                OnPropertyChanged(nameof(AvailableLocalAiTools));
+            }
+            else
+            {
+                await dispatcher.InvokeAsync(() =>
+                {
+                    _availableLocalAiTools = detected;
+                    OnPropertyChanged(nameof(AvailableLocalAiTools));
+                });
+            }
+        }
+        catch
+        {
+            // Local CLI detection is optional and must never disturb startup.
+        }
+    }
+
+    public void AskWebAi(string providerName, string url)
+    {
+        if (SelectedPackage is null)
+        {
+            return;
+        }
+
+        var prompt = AiAssistantService.BuildWebPrompt(SelectedPackage, SelectedDetails);
+        AiAssistantService.TryOpenWebAssistant(providerName, url, prompt, out var message);
+        StatusMessage = message;
+    }
+
+    public void CopyAiPrompt()
+    {
+        if (SelectedPackage is null)
+        {
+            return;
+        }
+
+        var prompt = AiAssistantService.BuildWebPrompt(SelectedPackage, SelectedDetails);
+        if (ClipboardHelper.TrySetText(prompt, out var error))
+        {
+            StatusMessage = "Prompt gekopieerd naar klembord";
+        }
+        else
+        {
+            StatusMessage = error ?? "Kon prompt niet naar het klembord kopiëren.";
+        }
+    }
+
+    public void AskLocalAiCli(LocalAiCliTool tool)
+    {
+        if (SelectedPackage is null)
+        {
+            return;
+        }
+
+        var prompt = AiAssistantService.BuildTerminalPrompt(SelectedPackage, SelectedDetails);
+        _aiAssistantService.TryLaunchLocalCli(tool.Kind, prompt, out var message);
+        StatusMessage = message;
+        AppendLog($"[Vraag AI] {message}");
     }
 
     public void LoadSnapshot(ScanSnapshot snapshot)
@@ -733,6 +820,9 @@ public sealed class MainViewModel : ViewModelBase
                     continue;
                 }
 
+                var previousVersion = item.CurrentVersion;
+                var targetVersion = item.AvailableVersion;
+
                 item.IsBusy = true;
                 item.Status = "Bijwerken...";
                 StatusMessage = $"Bijwerken ({i + 1}/{queue.Count}): {item.Name}...";
@@ -756,6 +846,16 @@ public sealed class MainViewModel : ViewModelBase
                         },
                         ct);
                     item.Status = outcome.StatusText;
+
+                    RecordUpdateHistory(
+                        item.Name,
+                        item.Id,
+                        previousVersion,
+                        targetVersion,
+                        outcome.Succeeded,
+                        outcome.ExitCode,
+                        outcome.RequiresReboot,
+                        outcome.ErrorSummary);
 
                     if (outcome.Succeeded)
                     {
@@ -787,6 +887,15 @@ public sealed class MainViewModel : ViewModelBase
                     failedCount++;
                     item.Status = $"Mislukt ({ex.Message})";
                     AppendLog($"Fout bij bijwerken {item.Id}: {ex.Message}");
+                    RecordUpdateHistory(
+                        item.Name,
+                        item.Id,
+                        previousVersion,
+                        targetVersion,
+                        success: false,
+                        exitCode: -1,
+                        rebootRequired: false,
+                        errorSummary: ex.Message);
                 }
                 finally
                 {
@@ -814,6 +923,38 @@ public sealed class MainViewModel : ViewModelBase
             IsUpdating = false;
             ProgressValue = 0;
             NotifySelectionChanged();
+        }
+    }
+
+    private void RecordUpdateHistory(
+        string appName,
+        string packageId,
+        string fromVersion,
+        string toVersion,
+        bool success,
+        int exitCode,
+        bool rebootRequired,
+        string? errorSummary)
+    {
+        try
+        {
+            _historyService.AppendEntry(new HistoryEntry
+            {
+                Timestamp = DateTimeOffset.Now,
+                Action = HistoryEntry.ActionUpdate,
+                AppName = appName,
+                PackageId = packageId,
+                FromVersion = fromVersion,
+                ToVersion = toVersion,
+                Success = success,
+                ExitCode = exitCode,
+                RebootRequired = rebootRequired,
+                ErrorSummary = success ? null : errorSummary
+            });
+        }
+        catch (Exception ex)
+        {
+            AppendLog($"Waarschuwing: kon update niet vastleggen in history.json ({ex.Message}).");
         }
     }
 
@@ -944,10 +1085,18 @@ public sealed class MainViewModel : ViewModelBase
 
     private void CopyLog()
     {
-        if (!string.IsNullOrEmpty(LogText))
+        if (string.IsNullOrEmpty(LogText))
         {
-            Clipboard.SetText(LogText);
+            return;
+        }
+
+        if (ClipboardHelper.TrySetText(LogText, out var error))
+        {
             StatusMessage = "WinGet-log gekopieerd naar klembord.";
+        }
+        else
+        {
+            StatusMessage = error ?? "Kon log niet naar het klembord kopiëren.";
         }
     }
 
@@ -960,7 +1109,7 @@ public sealed class MainViewModel : ViewModelBase
 
         try
         {
-            Process.Start(new ProcessStartInfo(url!.Trim()) { UseShellExecute = true });
+            using var _ = Process.Start(new ProcessStartInfo(url!.Trim()) { UseShellExecute = true });
         }
         catch (Exception ex)
         {
