@@ -10,7 +10,7 @@
         Foreground="{StaticResource AppProofTextPrimaryBrush}"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        Icon="pack://application:,,,/Assets/app.ico">
+        Icon="pack://application:,,,/AppProof;component/Assets/app.ico">
     <Grid Background="{StaticResource AppProofWindowBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="3" />
@@ -68,22 +68,33 @@
                               IsReadOnly="True">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Naam"
+                                                HeaderStyle="{StaticResource AppProofDataGridColumnHeaderStyle}"
                                                 Binding="{Binding Name}"
                                                 ElementStyle="{StaticResource DataGridCellTextStyle}"
-                                                Width="1.2*" />
+                                                Width="1.2*"
+                                                MinWidth="110" />
                             <DataGridTextColumn Header="Pakket-ID"
+                                                HeaderStyle="{StaticResource AppProofDataGridColumnHeaderStyle}"
                                                 Binding="{Binding Id}"
                                                 ElementStyle="{StaticResource DataGridMutedTextStyle}"
-                                                Width="1.4*" />
+                                                Width="1.4*"
+                                                MinWidth="120" />
                             <DataGridTextColumn Header="Versie"
+                                                HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
                                                 Binding="{Binding Version}"
-                                                ElementStyle="{StaticResource DataGridMutedTextStyle}"
-                                                Width="104" />
+                                                ElementStyle="{StaticResource DataGridCenteredMutedTextStyle}"
+                                                Width="104"
+                                                MinWidth="76" />
                             <DataGridTextColumn Header="Pin-type"
+                                                HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
                                                 Binding="{Binding PinTypeDisplay}"
-                                                ElementStyle="{StaticResource DataGridNewVersionTextStyle}"
-                                                Width="175" />
-                            <DataGridTemplateColumn Header="Actie" Width="122" CanUserResize="False">
+                                                ElementStyle="{StaticResource DataGridCenteredNewVersionTextStyle}"
+                                                Width="175"
+                                                MinWidth="120" />
+                            <DataGridTemplateColumn Header="Actie"
+                                                    HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
+                                                    Width="0.8*"
+                                                    MinWidth="118">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Button Width="104"

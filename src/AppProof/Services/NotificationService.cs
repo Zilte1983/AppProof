@@ -7,6 +7,9 @@ public static class NotificationService
 {
     public const string ActionKey = "action";
     public const string OpenUpdatesAction = "open-updates";
+    public const string ClipboardNoticeAction = "ai-clipboard-notice";
+
+    private const string ClipboardToastTag = "ai-clipboard";
 
     public static void ShowUpdatesAvailableToast(IReadOnlyList<PackageUpdateItem> updates)
     {
@@ -33,6 +36,49 @@ public static class NotificationService
             .Show();
     }
 
+    public static void ShowAiPromptCopiedToast(string providerName)
+    {
+        try
+        {
+            new ToastContentBuilder()
+                .AddArgument(ActionKey, ClipboardNoticeAction)
+                .AddAudio(null, silent: true)
+                .AddText($"Prompt gekopieerd voor {providerName}")
+                .AddText($"Plak met Ctrl+V in {providerName}.")
+                .Show(toast =>
+                {
+                    toast.Tag = ClipboardToastTag;
+                    toast.Group = ClipboardToastTag;
+                    toast.ExpirationTime = DateTimeOffset.Now.AddSeconds(7);
+                });
+
+            _ = RemoveToastAfterDelayAsync(ClipboardToastTag, TimeSpan.FromSeconds(7));
+        }
+        catch
+        {
+            // Toast notifications are optional; status bar still confirms clipboard copy.
+        }
+    }
+
+    public static bool IsClipboardNoticeToastArgument(string? argument)
+    {
+        if (string.IsNullOrWhiteSpace(argument))
+        {
+            return false;
+        }
+
+        try
+        {
+            var parsed = ToastArguments.Parse(argument);
+            return parsed.TryGetValue(ActionKey, out var action)
+                && string.Equals(action, ClipboardNoticeAction, StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     public static void UninstallToastRegistration()
     {
         try
@@ -42,6 +88,19 @@ public static class NotificationService
         catch
         {
             // Ignore cleanup errors if no toast registration exists.
+        }
+    }
+
+    private static async Task RemoveToastAfterDelayAsync(string tag, TimeSpan delay)
+    {
+        try
+        {
+            await Task.Delay(delay).ConfigureAwait(false);
+            ToastNotificationManagerCompat.History.Remove(tag, tag);
+        }
+        catch
+        {
+            // Ignore cleanup failures if already dismissed or unavailable.
         }
     }
 }

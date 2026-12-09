@@ -423,6 +423,180 @@ public static partial class WinGetOutputParser
         };
     }
 
+    public static List<string> ParseShowVersionsOutput(string rawOutput)
+    {
+        var lines = CleanLines(rawOutput);
+        var versions = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        for (var i = 1; i < lines.Count; i++)
+        {
+            if (!IsVersionSeparatorLine(lines[i]))
+            {
+                continue;
+            }
+
+            var header = lines[i - 1].Trim();
+            if (!IsKey(header, "Version", "Versie"))
+            {
+                continue;
+            }
+
+            for (var row = i + 1; row < lines.Count; row++)
+            {
+                var value = lines[row].Trim();
+                if (string.IsNullOrWhiteSpace(value) || IsFooterOrSummaryLine(value))
+                {
+                    break;
+                }
+
+                // A single-column version value never contains interior spaces unless it's a footer note.
+                if (value.Contains(' '))
+                {
+                    continue;
+                }
+
+                if (seen.Add(value))
+                {
+                    versions.Add(value);
+                }
+            }
+
+            if (versions.Count > 0)
+            {
+                break;
+            }
+        }
+
+        return versions;
+    }
+
+    public static string? MatchAvailableVersion(string? targetVersion, IReadOnlyList<string> availableVersions)
+    {
+        if (string.IsNullOrWhiteSpace(targetVersion) || availableVersions.Count == 0)
+        {
+            return null;
+        }
+
+        var target = targetVersion.Trim();
+
+        // 1. Exact case-insensitive match takes precedence.
+        foreach (var candidate in availableVersions)
+        {
+            if (string.Equals(candidate.Trim(), target, StringComparison.OrdinalIgnoreCase))
+            {
+                return candidate.Trim();
+            }
+        }
+
+        // 2. Fallback: tolerate trailing .0 differences (e.g. "2.4.1.0" vs "2.4.1").
+        var normalizedTarget = NormalizeVersionTrailingZeros(target);
+        if (normalizedTarget is null)
+        {
+            return null;
+        }
+
+        foreach (var candidate in availableVersions)
+        {
+            var normalizedCandidate = NormalizeVersionTrailingZeros(candidate.Trim());
+            if (normalizedCandidate is not null
+                && string.Equals(normalizedCandidate, normalizedTarget, StringComparison.OrdinalIgnoreCase))
+            {
+                return candidate.Trim();
+            }
+        }
+
+        return null;
+    }
+
+    public static string? ExtractErrorSummary(string stdout, string stderr, int exitCode)
+    {
+        // Windows ERROR_CANCELLED (1223), MSI ERROR_INSTALL_USEREXIT (1602), WinGet APPINSTALLER_CLI_ERROR_USER_CANCELLED (-1978335163 / 0x8A150045).
+        if (exitCode is 1223 or 1602 or -1978335163)
+        {
+            return "Geannuleerd door gebruiker (UAC-prompt of installatie afgebroken).";
+        }
+
+        var candidate = FindLastMeaningfulLine(stderr) ?? FindLastMeaningfulLine(stdout);
+        if (string.IsNullOrWhiteSpace(candidate))
+        {
+            return $"WinGet afgesloten met code {exitCode}.";
+        }
+
+        const int maxSummaryLength = 240;
+        return candidate.Length <= maxSummaryLength
+            ? candidate
+            : candidate[..(maxSummaryLength - 3)].TrimEnd() + "...";
+    }
+
+    private static string? NormalizeVersionTrailingZeros(string version)
+    {
+        if (string.IsNullOrWhiteSpace(version))
+        {
+            return null;
+        }
+
+        var trimmed = version.Trim();
+        if (trimmed.StartsWith('v') || trimmed.StartsWith('V'))
+        {
+            trimmed = trimmed[1..];
+        }
+
+        var parts = trimmed.Split('.');
+        if (parts.Length < 2)
+        {
+            return null;
+        }
+
+        // Only normalize purely numeric dot-separated segments so pre-release suffixes aren't altered.
+        foreach (var part in parts)
+        {
+            if (part.Length == 0 || !part.All(char.IsAsciiDigit))
+            {
+                return null;
+            }
+        }
+
+        var end = parts.Length;
+        while (end > 1 && IsAllZeros(parts[end - 1]))
+        {
+            end--;
+        }
+
+        return string.Join('.', parts.Take(end).Select(p => int.TryParse(p, out var n) ? n.ToString() : p));
+    }
+
+    private static bool IsAllZeros(string segment)
+        => segment.Length > 0 && segment.All(c => c == '0');
+
+    private static string? FindLastMeaningfulLine(string rawOutput)
+    {
+        if (string.IsNullOrWhiteSpace(rawOutput))
+        {
+            return null;
+        }
+
+        var lines = CleanLines(rawOutput);
+        for (var i = lines.Count - 1; i >= 0; i--)
+        {
+            var line = lines[i].Trim();
+            if (string.IsNullOrWhiteSpace(line) || IsVersionSeparatorLine(line))
+            {
+                continue;
+            }
+
+            return line;
+        }
+
+        return null;
+    }
+
+    private static bool IsVersionSeparatorLine(string line)
+    {
+        var trimmed = line.Trim();
+        return trimmed.Length >= 4 && trimmed.All(c => c == '-');
+    }
+
     private static PinType ParsePinType(string rawPinType, string pinnedVersion)
     {
         var normalized = rawPinType.Trim().ToLowerInvariant();

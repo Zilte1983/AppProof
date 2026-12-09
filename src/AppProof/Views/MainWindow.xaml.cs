@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using AppProof.Models;
+using AppProof.Services;
 using AppProof.ViewModels;
 
 namespace AppProof.Views;
@@ -11,19 +12,26 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
     private readonly bool _openedFromToast;
+    private readonly bool _openHistoryOnStartup;
 
-    public MainWindow(MainViewModel viewModel, bool openedFromToast = false)
+    public MainWindow(MainViewModel viewModel, bool openedFromToast = false, bool openHistoryOnStartup = false)
     {
         InitializeComponent();
         _viewModel = viewModel;
         _openedFromToast = openedFromToast;
+        _openHistoryOnStartup = openHistoryOnStartup;
         DataContext = _viewModel;
         Loaded += MainWindow_Loaded;
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        await _viewModel.InitializeAsync(_openedFromToast);
+        await _viewModel.InitializeAsync(_openedFromToast, skipAutoScanForHistory: _openHistoryOnStartup);
+
+        if (_openHistoryOnStartup)
+        {
+            await OpenHistoryDialogAsync();
+        }
     }
 
     private void PinChoiceButton_Click(object sender, RoutedEventArgs e)
@@ -40,6 +48,80 @@ public partial class MainWindow : Window
         menu.VerticalOffset = 2;
         button.ContextMenu = menu;
         menu.IsOpen = true;
+    }
+
+    private void AskAiButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || !_viewModel.HasSelectedPackage)
+        {
+            return;
+        }
+
+        var menu = BuildAskAiContextMenu();
+        menu.PlacementTarget = button;
+        menu.Placement = PlacementMode.Bottom;
+        menu.HorizontalOffset = 0;
+        menu.VerticalOffset = 2;
+        button.ContextMenu = menu;
+        menu.IsOpen = true;
+    }
+
+    private ContextMenu BuildAskAiContextMenu()
+    {
+        var menu = new ContextMenu();
+
+        var geminiItem = new MenuItem
+        {
+            Header = "Open in Gemini",
+            Icon = CreateFluentMenuIcon("\uE774", "#22D6CB")
+        };
+        geminiItem.Click += (_, _) => _viewModel.AskWebAi("Gemini", AiAssistantService.GeminiUrl);
+
+        var claudeItem = new MenuItem
+        {
+            Header = "Open in Claude",
+            Icon = CreateFluentMenuIcon("\uE774", "#22D6CB")
+        };
+        claudeItem.Click += (_, _) => _viewModel.AskWebAi("Claude", AiAssistantService.ClaudeUrl);
+
+        var chatGptItem = new MenuItem
+        {
+            Header = "Open in ChatGPT",
+            Icon = CreateFluentMenuIcon("\uE774", "#22D6CB")
+        };
+        chatGptItem.Click += (_, _) => _viewModel.AskWebAi("ChatGPT", AiAssistantService.ChatGptUrl);
+
+        var copyPromptItem = new MenuItem
+        {
+            Header = "Kopieer prompt",
+            Icon = CreateFluentMenuIcon("\uE8C8", "#5BB4FF")
+        };
+        copyPromptItem.Click += (_, _) => _viewModel.CopyAiPrompt();
+
+        menu.Items.Add(geminiItem);
+        menu.Items.Add(claudeItem);
+        menu.Items.Add(chatGptItem);
+        menu.Items.Add(copyPromptItem);
+
+        var localTools = _viewModel.AvailableLocalAiTools;
+        if (localTools.Count > 0)
+        {
+            menu.Items.Add(new Separator());
+
+            foreach (var tool in localTools)
+            {
+                var capturedTool = tool;
+                var cliItem = new MenuItem
+                {
+                    Header = capturedTool.MenuLabel,
+                    Icon = CreateFluentMenuIcon("\uE756", "#22D6CB")
+                };
+                cliItem.Click += (_, _) => _viewModel.AskLocalAiCli(capturedTool);
+                menu.Items.Add(cliItem);
+            }
+        }
+
+        return menu;
     }
 
     private void DataGridRow_ContextMenuOpening(object sender, ContextMenuEventArgs e)
@@ -107,12 +189,17 @@ public partial class MainWindow : Window
             return null;
         }
 
+        return CreateFluentMenuIcon("\uE73E", "#22D6CB");
+    }
+
+    private static TextBlock CreateFluentMenuIcon(string glyph, string colorHex)
+    {
         return new TextBlock
         {
-            Text = "\uE73E",
+            Text = glyph,
             FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
             FontSize = 12,
-            Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#22D6CB")),
+            Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colorHex)),
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center
         };
@@ -148,6 +235,31 @@ public partial class MainWindow : Window
         };
 
         dialog.ShowDialog();
+    }
+
+    private async void HistoryButton_Click(object sender, RoutedEventArgs e)
+    {
+        await OpenHistoryDialogAsync();
+    }
+
+    private async Task OpenHistoryDialogAsync()
+    {
+        var dialog = new HistoryWindow(
+            _viewModel.WinGetService,
+            _viewModel.HistoryService,
+            _viewModel.AppendLog,
+            canRunWinGetOperations: () => !_viewModel.IsScanning && !_viewModel.IsUpdating,
+            onRefreshMainAsync: () => _viewModel.ScanAsync())
+        {
+            Owner = this
+        };
+
+        dialog.ShowDialog();
+
+        if (dialog.NeedsMainRefresh && !_viewModel.IsScanning && !_viewModel.IsUpdating)
+        {
+            await _viewModel.ScanAsync();
+        }
     }
 
     private void LogTextBox_TextChanged(object sender, TextChangedEventArgs e)

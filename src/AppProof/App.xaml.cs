@@ -9,16 +9,44 @@ namespace AppProof;
 
 public partial class App : Application
 {
+    public const string CleanupArgument = "--cleanup";
+    public const string CleanupKeepDataArgument = "--cleanup-keep-data";
+
     private MainWindow? _mainWindow;
     private MainViewModel? _mainViewModel;
+
+    internal static bool SuppressStartupForTests { get; set; }
+
+    internal static bool TryGetCleanupMode(IReadOnlyList<string> args, out bool deleteSettings)
+    {
+        if (args.Any(a => string.Equals(a, CleanupKeepDataArgument, StringComparison.OrdinalIgnoreCase)))
+        {
+            deleteSettings = false;
+            return true;
+        }
+
+        if (args.Any(a => string.Equals(a, CleanupArgument, StringComparison.OrdinalIgnoreCase)))
+        {
+            deleteSettings = true;
+            return true;
+        }
+
+        deleteSettings = false;
+        return false;
+    }
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (SuppressStartupForTests)
+        {
+            return;
+        }
 
         var args = e.Args ?? [];
         var isCheckOnly = args.Any(a => string.Equals(a, "--check-only", StringComparison.OrdinalIgnoreCase));
-        var isCleanup = args.Any(a => string.Equals(a, "--cleanup", StringComparison.OrdinalIgnoreCase));
+        var isCleanup = TryGetCleanupMode(args, out var deleteSettingsOnCleanup);
+        var openHistoryOnStartup = args.Any(a => string.Equals(a, ElevationService.OpenHistoryArgument, StringComparison.OrdinalIgnoreCase));
         var isToastActivated = ToastNotificationManagerCompat.WasCurrentProcessToastActivated()
             || args.Any(a => string.Equals(a, "-ToastActivated", StringComparison.OrdinalIgnoreCase));
 
@@ -26,13 +54,15 @@ public partial class App : Application
         var taskSchedulerService = new TaskSchedulerService();
         var cleanupService = new CleanupService(taskSchedulerService, settingsService);
         var winGetService = new WinGetService();
+        var historyService = new HistoryService(settingsService.AppDataDirectory);
+        var aiAssistantService = new AiAssistantService();
 
         if (isCleanup)
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             try
             {
-                await cleanupService.CleanupAsync(deleteSettings: true);
+                await cleanupService.CleanupAsync(deleteSettings: deleteSettingsOnCleanup);
             }
             finally
             {
@@ -59,14 +89,28 @@ public partial class App : Application
 
         ToastNotificationManagerCompat.OnActivated += OnToastActivatedWhileRunning;
 
-        _mainViewModel = new MainViewModel(winGetService, settingsService, taskSchedulerService, cleanupService);
-        _mainWindow = new MainWindow(_mainViewModel, openedFromToast: isToastActivated);
+        _mainViewModel = new MainViewModel(
+            winGetService,
+            settingsService,
+            taskSchedulerService,
+            cleanupService,
+            historyService,
+            aiAssistantService);
+        _mainWindow = new MainWindow(
+            _mainViewModel,
+            openedFromToast: isToastActivated,
+            openHistoryOnStartup: openHistoryOnStartup);
         MainWindow = _mainWindow;
         _mainWindow.Show();
     }
 
     private void OnToastActivatedWhileRunning(ToastNotificationActivatedEventArgsCompat e)
     {
+        if (NotificationService.IsClipboardNoticeToastArgument(e.Argument))
+        {
+            return;
+        }
+
         Dispatcher.BeginInvoke(() =>
         {
             if (_mainWindow is null || _mainViewModel is null)
@@ -117,7 +161,7 @@ public partial class App : Application
             settingsService.SaveLastScan(snapshot);
 
             var actionable = scanResult.Updates
-                .Where(u => !u.IsPinned)
+                .Where(u => !u.IsUpdateBlockedByPin)
                 .Where(u => !settings.HideBetaVersions || !BetaVersionFilter.IsPreRelease(u.Id, u.AvailableVersion))
                 .ToList();
 

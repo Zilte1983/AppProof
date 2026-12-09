@@ -9,7 +9,7 @@
         Foreground="{StaticResource AppProofTextPrimaryBrush}"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        Icon="pack://application:,,,/Assets/app.ico">
+        Icon="pack://application:,,,/AppProof;component/Assets/app.ico">
     <Grid Background="{StaticResource AppProofWindowBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="3" />
