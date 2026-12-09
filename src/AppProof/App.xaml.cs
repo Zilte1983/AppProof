@@ -9,10 +9,31 @@ namespace AppProof;
 
 public partial class App : Application
 {
+    public const string CleanupArgument = "--cleanup";
+    public const string CleanupKeepDataArgument = "--cleanup-keep-data";
+
     private MainWindow? _mainWindow;
     private MainViewModel? _mainViewModel;
 
     internal static bool SuppressStartupForTests { get; set; }
+
+    internal static bool TryGetCleanupMode(IReadOnlyList<string> args, out bool deleteSettings)
+    {
+        if (args.Any(a => string.Equals(a, CleanupKeepDataArgument, StringComparison.OrdinalIgnoreCase)))
+        {
+            deleteSettings = false;
+            return true;
+        }
+
+        if (args.Any(a => string.Equals(a, CleanupArgument, StringComparison.OrdinalIgnoreCase)))
+        {
+            deleteSettings = true;
+            return true;
+        }
+
+        deleteSettings = false;
+        return false;
+    }
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -24,7 +45,7 @@ public partial class App : Application
 
         var args = e.Args ?? [];
         var isCheckOnly = args.Any(a => string.Equals(a, "--check-only", StringComparison.OrdinalIgnoreCase));
-        var isCleanup = args.Any(a => string.Equals(a, "--cleanup", StringComparison.OrdinalIgnoreCase));
+        var isCleanup = TryGetCleanupMode(args, out var deleteSettingsOnCleanup);
         var openHistoryOnStartup = args.Any(a => string.Equals(a, ElevationService.OpenHistoryArgument, StringComparison.OrdinalIgnoreCase));
         var isToastActivated = ToastNotificationManagerCompat.WasCurrentProcessToastActivated()
             || args.Any(a => string.Equals(a, "-ToastActivated", StringComparison.OrdinalIgnoreCase));
@@ -41,7 +62,7 @@ public partial class App : Application
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             try
             {
-                await cleanupService.CleanupAsync(deleteSettings: true);
+                await cleanupService.CleanupAsync(deleteSettings: deleteSettingsOnCleanup);
             }
             finally
             {

@@ -3,6 +3,7 @@ bin/
 obj/
 publish/
 out/
+dist/
 .vs/
 .idea/
 *.user
@@ -14,9 +15,12 @@ TestResults/
 *.trx
 *.coverage
 
-# Inno Setup output
+# Inno Setup output & local binaries
 installer/Output/
 *.exe
+
+# Local internal planning notes
+plan.md
 
 # OS / Misc
 Thumbs.db

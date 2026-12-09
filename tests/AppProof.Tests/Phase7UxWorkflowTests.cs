@@ -1148,6 +1148,52 @@ public class Phase7UxWorkflowTests
                 $"Column '{column.Header}' failed to narrow on -25 drag (wider={widerWidth:F1}, narrower={narrowerWidth:F1})");
         }
     }
+    [Fact]
+    public async Task CleanupCliModes_RespectCleanupVsCleanupKeepData()
+    {
+        Assert.True(App.TryGetCleanupMode(["--cleanup"], out var deleteAll));
+        Assert.True(deleteAll);
+
+        Assert.True(App.TryGetCleanupMode(["--cleanup-keep-data"], out var deleteWhenKeeping));
+        Assert.False(deleteWhenKeeping);
+
+        Assert.False(App.TryGetCleanupMode(["--open-history"], out var deleteWhenNormal));
+        Assert.False(deleteWhenNormal);
+
+        // Verify CleanupService(deleteSettings: false) preserves %AppData%\AppProof while deleteSettings: true removes it
+        var tempDir = CreateTempDir();
+        try
+        {
+            var settingsService = new SettingsService(tempDir);
+            settingsService.SaveSettings(new AppSettings { HideBetaVersions = false });
+            var historyService = new HistoryService(tempDir);
+            historyService.AppendEntry(new HistoryEntry
+            {
+                Action = "Update",
+                AppName = "Git",
+                PackageId = "Git.Git",
+                FromVersion = "2.48.0",
+                ToVersion = "2.49.0",
+                Success = true
+            });
+
+            var runner = new ControlledProcessRunner();
+            var cleanup = new CleanupService(new TaskSchedulerService(runner), settingsService);
+
+            var keepResult = await cleanup.CleanupAsync(deleteSettings: false);
+            Assert.True(keepResult.Succeeded);
+            Assert.True(Directory.Exists(tempDir));
+            Assert.Single(historyService.LoadHistory());
+
+            var purgeResult = await cleanup.CleanupAsync(deleteSettings: true);
+            Assert.True(purgeResult.Succeeded);
+            Assert.False(Directory.Exists(tempDir));
+        }
+        finally
+        {
+            CleanupTempDir(tempDir);
+        }
+    }
     private static Button FindRowUpdateButton(DataGridRow row)
         => FindVisualDescendants<Button>(row)
             .Single(b => string.Equals(b.ToolTip as string, "Werk alleen deze app direct bij", StringComparison.Ordinal));

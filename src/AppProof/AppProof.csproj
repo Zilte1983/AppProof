@@ -9,8 +9,11 @@
     <AssemblyName>AppProof</AssemblyName>
     <RootNamespace>AppProof</RootNamespace>
     <ApplicationIcon>..\..\Assets\app.ico</ApplicationIcon>
-    <Version>0.1.0</Version>
+    <Version>1.0.0</Version>
+    <Authors>Zilte</Authors>
+    <Company>Zilte</Company>
     <Product>AppProof</Product>
+    <Copyright>Copyright (c) 2026 Zilte</Copyright>
     <Description>Native Windows 11 WinGet update manager</Description>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <DebugType>embedded</DebugType>
