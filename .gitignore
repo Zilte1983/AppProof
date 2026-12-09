@@ -19,8 +19,6 @@ TestResults/
 installer/Output/
 *.exe
 
-# Local internal planning notes
-plan.md
 
 # OS / Misc
 Thumbs.db
