@@ -28,6 +28,7 @@ public sealed class WinGetService
 
     private readonly IProcessRunner _processRunner;
     private readonly ConcurrentDictionary<string, PackageDetails> _detailsCache = new(StringComparer.OrdinalIgnoreCase);
+    private List<string>? _cachedExportedIds;
 
     public WinGetService(IProcessRunner? processRunner = null)
     {
@@ -64,7 +65,7 @@ public sealed class WinGetService
 
         if (needsExportResolution)
         {
-            var exportedIds = await ExportInstalledPackageIdsAsync(onLog, cancellationToken).ConfigureAwait(false);
+            var exportedIds = await GetOrExportInstalledPackageIdsAsync(forceRefresh: true, onLog, cancellationToken).ConfigureAwait(false);
             if (exportedIds.Count > 0)
             {
                 foreach (var item in updates)
@@ -106,7 +107,7 @@ public sealed class WinGetService
 
         if (pins.Any(p => WinGetOutputParser.IsTruncatedId(p.Id)))
         {
-            var exportedIds = await ExportInstalledPackageIdsAsync(onLog, cancellationToken).ConfigureAwait(false);
+            var exportedIds = await GetOrExportInstalledPackageIdsAsync(forceRefresh: false, onLog, cancellationToken).ConfigureAwait(false);
             if (exportedIds.Count > 0)
             {
                 foreach (var pin in pins)
@@ -383,7 +384,14 @@ public sealed class WinGetService
                 item.PinType = pin.PinType;
                 item.PinnedVersion = pin.PinnedVersion;
                 item.IsPinned = true;
-                item.Status = $"Vastgepind ({item.PinSummary})";
+                if (item.IsUpdateBlockedByPin)
+                {
+                    item.Status = $"Vastgepind ({item.PinSummary})";
+                }
+                else if (item.Status.StartsWith("Vastgepind", StringComparison.OrdinalIgnoreCase))
+                {
+                    item.Status = "Beschikbaar";
+                }
             }
             else
             {
@@ -396,6 +404,25 @@ public sealed class WinGetService
                 }
             }
         }
+    }
+
+    private async Task<List<string>> GetOrExportInstalledPackageIdsAsync(
+        bool forceRefresh,
+        Action<string>? onLog,
+        CancellationToken cancellationToken)
+    {
+        if (!forceRefresh && _cachedExportedIds is { Count: > 0 } cached)
+        {
+            return cached;
+        }
+
+        var exported = await ExportInstalledPackageIdsAsync(onLog, cancellationToken).ConfigureAwait(false);
+        if (exported.Count > 0)
+        {
+            _cachedExportedIds = exported;
+        }
+
+        return exported;
     }
 
     private async Task<List<string>> ExportInstalledPackageIdsAsync(

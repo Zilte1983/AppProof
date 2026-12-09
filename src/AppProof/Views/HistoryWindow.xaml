@@ -4,15 +4,15 @@
         Title="Geschiedenis — AppProof"
         Width="980"
         Height="560"
-        MinWidth="820"
+        MinWidth="840"
         MinHeight="440"
         Background="{StaticResource AppProofWindowBackgroundBrush}"
         Foreground="{StaticResource AppProofTextPrimaryBrush}"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        Icon="pack://application:,,,/Assets/app.ico">
+        Icon="pack://application:,,,/AppProof;component/Assets/app.ico">
     <Window.Resources>
-        <Style x:Key="HistoryStatusTextStyle" TargetType="TextBlock" BasedOn="{StaticResource DataGridCellTextStyle}">
+        <Style x:Key="HistoryStatusTextStyle" TargetType="TextBlock" BasedOn="{StaticResource DataGridCenteredTextStyle}">
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="ToolTip" Value="{Binding StatusTooltip}" />
             <Style.Triggers>
@@ -57,11 +57,13 @@
                            Margin="0,2,0,0" />
             </StackPanel>
 
-            <!-- Search & Rollback toolbar -->
+            <!-- Search, Als Admin & Rollback toolbar -->
             <Grid Grid.Row="1" Margin="0,0,0,12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="108" />
+                    <ColumnDefinition Width="8" />
                     <ColumnDefinition Width="228" />
                 </Grid.ColumnDefinitions>
 
@@ -119,7 +121,56 @@
                     </Button>
                 </Grid>
 
-                <Button Grid.Column="2"
+                <!-- Als Admin button (restarts elevated and reopens History) or Admin badge -->
+                <Grid Grid.Column="2" Width="108" Height="34">
+                    <Button Width="108"
+                            Height="34"
+                            Command="{Binding RestartAsAdminCommand}"
+                            ToolTip="Herstart AppProof als Administrator en open Geschiedenis direct opnieuw">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource FixedToolbarButtonStyle}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsNotAdministrator}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE83D;" Style="{StaticResource FluentGlyphStyle}" />
+                            <TextBlock Text="Als Admin" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Border CornerRadius="6"
+                            Background="{StaticResource AppProofAccentSoftBrush}"
+                            BorderBrush="{StaticResource AppProofAccentBorderBrush}"
+                            BorderThickness="1"
+                            ToolTip="AppProof draait met Administratorrechten">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsAdministrator}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center">
+                            <TextBlock Text="&#xE83D;" Style="{StaticResource FluentGlyphTealStyle}" />
+                            <TextBlock Text="Admin"
+                                       Foreground="{StaticResource AppProofAccentTealBrush}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Button Grid.Column="4"
                         Width="228"
                         Style="{StaticResource FixedAccentButtonStyle}"
                         Command="{Binding RollbackCommand}"
@@ -152,41 +203,53 @@
 
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Datum/tijd"
+                                                HeaderStyle="{StaticResource AppProofDataGridColumnHeaderStyle}"
                                                 Binding="{Binding TimestampDisplay}"
                                                 ElementStyle="{StaticResource DataGridMutedTextStyle}"
-                                                Width="134" />
+                                                Width="134"
+                                                MinWidth="100" />
 
                             <DataGridTextColumn Header="Actie"
+                                                HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
                                                 Binding="{Binding Action}"
-                                                ElementStyle="{StaticResource DataGridCellTextStyle}"
-                                                Width="86" />
+                                                ElementStyle="{StaticResource DataGridCenteredTextStyle}"
+                                                Width="86"
+                                                MinWidth="68" />
 
                             <DataGridTextColumn Header="App"
+                                                HeaderStyle="{StaticResource AppProofDataGridColumnHeaderStyle}"
                                                 Binding="{Binding AppName}"
                                                 ElementStyle="{StaticResource DataGridCellTextStyle}"
-                                                Width="1.2*"
-                                                MinWidth="140" />
+                                                Width="1.3*"
+                                                MinWidth="120" />
 
                             <DataGridTextColumn Header="Pakket-ID"
+                                                HeaderStyle="{StaticResource AppProofDataGridColumnHeaderStyle}"
                                                 Binding="{Binding PackageId}"
                                                 ElementStyle="{StaticResource DataGridMutedTextStyle}"
-                                                Width="1.25*"
-                                                MinWidth="150" />
+                                                Width="1.35*"
+                                                MinWidth="120" />
 
                             <DataGridTextColumn Header="Van versie"
+                                                HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
                                                 Binding="{Binding FromVersion}"
-                                                ElementStyle="{StaticResource DataGridMutedTextStyle}"
-                                                Width="112" />
+                                                ElementStyle="{StaticResource DataGridCenteredMutedTextStyle}"
+                                                Width="112"
+                                                MinWidth="80" />
 
                             <DataGridTextColumn Header="Naar versie"
+                                                HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
                                                 Binding="{Binding ToVersion}"
-                                                ElementStyle="{StaticResource DataGridNewVersionTextStyle}"
-                                                Width="112" />
+                                                ElementStyle="{StaticResource DataGridCenteredNewVersionTextStyle}"
+                                                Width="112"
+                                                MinWidth="80" />
 
                             <DataGridTextColumn Header="Status"
+                                                HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
                                                 Binding="{Binding StatusDisplay}"
                                                 ElementStyle="{StaticResource HistoryStatusTextStyle}"
-                                                Width="130" />
+                                                Width="0.8*"
+                                                MinWidth="124" />
                         </DataGrid.Columns>
                     </DataGrid>
 
@@ -209,8 +272,8 @@
             <!-- Busy progress indicator -->
             <ProgressBar Grid.Row="3"
                          Margin="0,10,0,0"
-                         Height="8"
-                         IsIndeterminate="True">
+                         Height="10"
+                         IsIndeterminate="{Binding IsBusy, Mode=OneWay}">
                 <ProgressBar.Style>
                     <Style TargetType="ProgressBar" BasedOn="{StaticResource AppProofProgressBarStyle}">
                         <Setter Property="Visibility" Value="Collapsed" />

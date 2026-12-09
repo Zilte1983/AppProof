@@ -12,13 +12,20 @@ public partial class App : Application
     private MainWindow? _mainWindow;
     private MainViewModel? _mainViewModel;
 
+    internal static bool SuppressStartupForTests { get; set; }
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (SuppressStartupForTests)
+        {
+            return;
+        }
 
         var args = e.Args ?? [];
         var isCheckOnly = args.Any(a => string.Equals(a, "--check-only", StringComparison.OrdinalIgnoreCase));
         var isCleanup = args.Any(a => string.Equals(a, "--cleanup", StringComparison.OrdinalIgnoreCase));
+        var openHistoryOnStartup = args.Any(a => string.Equals(a, ElevationService.OpenHistoryArgument, StringComparison.OrdinalIgnoreCase));
         var isToastActivated = ToastNotificationManagerCompat.WasCurrentProcessToastActivated()
             || args.Any(a => string.Equals(a, "-ToastActivated", StringComparison.OrdinalIgnoreCase));
 
@@ -68,13 +75,21 @@ public partial class App : Application
             cleanupService,
             historyService,
             aiAssistantService);
-        _mainWindow = new MainWindow(_mainViewModel, openedFromToast: isToastActivated);
+        _mainWindow = new MainWindow(
+            _mainViewModel,
+            openedFromToast: isToastActivated,
+            openHistoryOnStartup: openHistoryOnStartup);
         MainWindow = _mainWindow;
         _mainWindow.Show();
     }
 
     private void OnToastActivatedWhileRunning(ToastNotificationActivatedEventArgsCompat e)
     {
+        if (NotificationService.IsClipboardNoticeToastArgument(e.Argument))
+        {
+            return;
+        }
+
         Dispatcher.BeginInvoke(() =>
         {
             if (_mainWindow is null || _mainViewModel is null)
@@ -125,7 +140,7 @@ public partial class App : Application
             settingsService.SaveLastScan(snapshot);
 
             var actionable = scanResult.Updates
-                .Where(u => !u.IsPinned)
+                .Where(u => !u.IsUpdateBlockedByPin)
                 .Where(u => !settings.HideBetaVersions || !BetaVersionFilter.IsPreRelease(u.Id, u.AvailableVersion))
                 .ToList();
 

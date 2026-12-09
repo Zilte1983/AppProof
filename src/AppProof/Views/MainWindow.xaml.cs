@@ -12,19 +12,26 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
     private readonly bool _openedFromToast;
+    private readonly bool _openHistoryOnStartup;
 
-    public MainWindow(MainViewModel viewModel, bool openedFromToast = false)
+    public MainWindow(MainViewModel viewModel, bool openedFromToast = false, bool openHistoryOnStartup = false)
     {
         InitializeComponent();
         _viewModel = viewModel;
         _openedFromToast = openedFromToast;
+        _openHistoryOnStartup = openHistoryOnStartup;
         DataContext = _viewModel;
         Loaded += MainWindow_Loaded;
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        await _viewModel.InitializeAsync(_openedFromToast);
+        await _viewModel.InitializeAsync(_openedFromToast, skipAutoScanForHistory: _openHistoryOnStartup);
+
+        if (_openHistoryOnStartup)
+        {
+            await OpenHistoryDialogAsync();
+        }
     }
 
     private void PinChoiceButton_Click(object sender, RoutedEventArgs e)
@@ -231,6 +238,11 @@ public partial class MainWindow : Window
     }
 
     private async void HistoryButton_Click(object sender, RoutedEventArgs e)
+    {
+        await OpenHistoryDialogAsync();
+    }
+
+    private async Task OpenHistoryDialogAsync()
     {
         var dialog = new HistoryWindow(
             _viewModel.WinGetService,

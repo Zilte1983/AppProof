@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Windows;
 using System.Windows.Data;
 using AppProof.Models;
 using AppProof.Services;
@@ -47,6 +48,7 @@ public sealed class HistoryViewModel : ViewModelBase
         RollbackCommand = new AsyncRelayCommand(RollbackSelectedAsync, () => CanRollbackSelected);
         OpenLogFolderCommand = new RelayCommand(OpenLogFolder);
         ClearHistoryCommand = new RelayCommand(ClearHistory, () => !IsBusy && Entries.Count > 0);
+        RestartAsAdminCommand = new RelayCommand(RestartAsAdminAndReopenHistory, () => !IsBusy && IsNotAdministrator);
 
         ReloadHistory();
     }
@@ -55,6 +57,8 @@ public sealed class HistoryViewModel : ViewModelBase
     public ICollectionView FilteredEntries { get; }
 
     public bool NeedsMainRefresh { get; private set; }
+    public bool IsAdministrator => ElevationService.IsRunningAsAdministrator();
+    public bool IsNotAdministrator => !IsAdministrator;
 
     public string SearchText
     {
@@ -95,6 +99,7 @@ public sealed class HistoryViewModel : ViewModelBase
                 OnPropertyChanged(nameof(CanRollbackSelected));
                 RollbackCommand.RaiseCanExecuteChanged();
                 ClearHistoryCommand.RaiseCanExecuteChanged();
+                RestartAsAdminCommand.RaiseCanExecuteChanged();
             }
         }
     }
@@ -120,6 +125,7 @@ public sealed class HistoryViewModel : ViewModelBase
     public AsyncRelayCommand RollbackCommand { get; }
     public RelayCommand OpenLogFolderCommand { get; }
     public RelayCommand ClearHistoryCommand { get; }
+    public RelayCommand RestartAsAdminCommand { get; }
 
     public void ReloadHistory()
     {
@@ -305,6 +311,19 @@ public sealed class HistoryViewModel : ViewModelBase
             {
                 IsBusy = false;
             }
+        }
+    }
+
+    private void RestartAsAdminAndReopenHistory()
+    {
+        if (IsBusy || IsAdministrator)
+        {
+            return;
+        }
+
+        if (ElevationService.TryRestartAsAdministrator(ElevationService.OpenHistoryArgument))
+        {
+            Application.Current?.Shutdown();
         }
     }
 

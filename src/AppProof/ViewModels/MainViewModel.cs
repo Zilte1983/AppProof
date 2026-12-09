@@ -25,6 +25,7 @@ public sealed class MainViewModel : ViewModelBase
 
     private CancellationTokenSource? _detailsCts;
     private CancellationTokenSource? _updateCts;
+    private CancellationTokenSource? _statusHighlightCts;
     private int _cliDetectionStarted;
 
     private List<PackagePinInfo> _allPins = [];
@@ -37,6 +38,7 @@ public sealed class MainViewModel : ViewModelBase
     private bool _isPinOperationRunning;
     private bool _isLoadingDetails;
     private bool _isLogExpanded;
+    private bool _isStatusHighlighted;
     private double _progressValue;
     private double _progressMaximum = 1;
     private bool _isProgressIndeterminate;
@@ -72,6 +74,9 @@ public sealed class MainViewModel : ViewModelBase
         ToggleSelectAllCommand = new RelayCommand(ToggleSelectAll, () => !IsScanning && !IsUpdating && Updates.Count > 0);
         ClearSearchCommand = new RelayCommand(() => SearchText = string.Empty, () => !string.IsNullOrEmpty(SearchText));
         UpdateSelectedCommand = new AsyncRelayCommand(UpdateSelectedAsync, () => !IsScanning && !IsUpdating && SelectedCount > 0);
+        UpdateSinglePackageCommand = new AsyncRelayCommand(
+            p => UpdateSinglePackageAsync(p as PackageUpdateItem),
+            p => CanStartSingleUpdate && p is PackageUpdateItem { IsUpdateBlockedByPin: false, IsUpdated: false, IsBusy: false });
         CancelUpdateCommand = new RelayCommand(CancelUpdate, () => IsUpdating);
         ToggleStandardPinCommand = new AsyncRelayCommand(p => ToggleStandardPinAsync(p as PackageUpdateItem), p => !IsUpdating && !IsPinOperationRunning && p is PackageUpdateItem { IsUpdated: false });
         PinStandardCommand = new AsyncRelayCommand(p => PinStandardAsync(p as PackageUpdateItem), p => !IsUpdating && !IsPinOperationRunning && p is PackageUpdateItem { IsUpdated: false });
@@ -82,7 +87,7 @@ public sealed class MainViewModel : ViewModelBase
         OpenWebsiteCommand = new RelayCommand(() => OpenUrl(SelectedDetails?.Homepage), () => SelectedDetails?.HasHomepage == true);
         ClearLogCommand = new RelayCommand(ClearLog);
         CopyLogCommand = new RelayCommand(CopyLog, () => !string.IsNullOrEmpty(LogText));
-        RestartAsAdminCommand = new RelayCommand(RestartAsAdmin, () => IsNotAdministrator);
+        RestartAsAdminCommand = new RelayCommand(RestartAsAdmin, () => !IsUpdating && !IsPinOperationRunning && IsNotAdministrator);
     }
 
     public ObservableCollection<PackageUpdateItem> Updates { get; }
@@ -98,7 +103,8 @@ public sealed class MainViewModel : ViewModelBase
     public HistoryService HistoryService => _historyService;
     public AiAssistantService AiAssistantService => _aiAssistantService;
 
-    public bool IsNotAdministrator => !ElevationService.IsRunningAsAdministrator();
+    public bool IsAdministrator => ElevationService.IsRunningAsAdministrator();
+    public bool IsNotAdministrator => !IsAdministrator;
     public bool AutoScanOnStartup => _settings.AutoScanOnStartup;
 
     public string SearchText
@@ -148,6 +154,8 @@ public sealed class MainViewModel : ViewModelBase
             if (SetProperty(ref _isScanning, value))
             {
                 OnPropertyChanged(nameof(IsProgressVisible));
+                OnPropertyChanged(nameof(CanStartSingleUpdate));
+                OnPropertyChanged(nameof(IsSingleSelectionMode));
                 RaiseAllCommandStates();
             }
         }
@@ -161,6 +169,8 @@ public sealed class MainViewModel : ViewModelBase
             if (SetProperty(ref _isUpdating, value))
             {
                 OnPropertyChanged(nameof(IsProgressVisible));
+                OnPropertyChanged(nameof(CanStartSingleUpdate));
+                OnPropertyChanged(nameof(IsSingleSelectionMode));
                 RaiseAllCommandStates();
             }
         }
@@ -175,10 +185,16 @@ public sealed class MainViewModel : ViewModelBase
         {
             if (SetProperty(ref _isPinOperationRunning, value))
             {
+                OnPropertyChanged(nameof(CanStartSingleUpdate));
+                OnPropertyChanged(nameof(IsSingleSelectionMode));
                 RaiseAllCommandStates();
             }
         }
     }
+
+    public bool CanStartSingleUpdate => !IsScanning && !IsUpdating && !IsPinOperationRunning;
+
+    public bool IsSingleSelectionMode => SelectedCount == 1 && CanStartSingleUpdate;
 
     public bool IsLoadingDetails
     {
@@ -197,6 +213,12 @@ public sealed class MainViewModel : ViewModelBase
     {
         get => _isLogExpanded;
         set => SetProperty(ref _isLogExpanded, value);
+    }
+
+    public bool IsStatusHighlighted
+    {
+        get => _isStatusHighlighted;
+        private set => SetProperty(ref _isStatusHighlighted, value);
     }
 
     public double ProgressValue
@@ -327,9 +349,9 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
-    public int SelectedCount => FilteredUpdates.Cast<PackageUpdateItem>().Count(i => i.IsSelected && !i.IsPinned);
+    public int SelectedCount => FilteredUpdates.Cast<PackageUpdateItem>().Count(i => i.IsSelected && !i.IsUpdateBlockedByPin);
 
-    public string UpdateButtonText => $"Update geselecteerde ({SelectedCount})";
+    public string UpdateButtonText => $"Update selectie ({SelectedCount})";
 
     public string FilterSummaryText
     {
@@ -363,6 +385,7 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand ToggleSelectAllCommand { get; }
     public RelayCommand ClearSearchCommand { get; }
     public AsyncRelayCommand UpdateSelectedCommand { get; }
+    public AsyncRelayCommand UpdateSinglePackageCommand { get; }
     public RelayCommand CancelUpdateCommand { get; }
     public AsyncRelayCommand ToggleStandardPinCommand { get; }
     public AsyncRelayCommand PinStandardCommand { get; }
@@ -375,16 +398,24 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand CopyLogCommand { get; }
     public RelayCommand RestartAsAdminCommand { get; }
 
-    public async Task InitializeAsync(bool openedFromToast)
+    public async Task InitializeAsync(bool openedFromToast, bool skipAutoScanForHistory = false)
     {
         _ = DetectLocalAiToolsOnceAsync();
 
-        if (openedFromToast)
+        if (openedFromToast || skipAutoScanForHistory)
         {
             var snapshot = _settingsService.LoadLastScan();
             if (snapshot is not null && snapshot.Items.Count > 0)
             {
                 LoadSnapshot(snapshot);
+                return;
+            }
+
+            if (skipAutoScanForHistory)
+            {
+                StatusMessage = IsAdministrator
+                    ? "Herstart als Administrator voltooid. Klik op Scannen om updates op te halen."
+                    : "Gereed. Klik op Scannen om beschikbare updates op te halen.";
                 return;
             }
         }
@@ -434,8 +465,14 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         var prompt = AiAssistantService.BuildWebPrompt(SelectedPackage, SelectedDetails);
-        AiAssistantService.TryOpenWebAssistant(providerName, url, prompt, out var message);
+        var opened = AiAssistantService.TryOpenWebAssistant(providerName, url, prompt, out var message);
         StatusMessage = message;
+        TriggerStatusHighlight();
+
+        if (opened && Application.Current is not null)
+        {
+            NotificationService.ShowAiPromptCopiedToast(providerName);
+        }
     }
 
     public void CopyAiPrompt()
@@ -449,6 +486,7 @@ public sealed class MainViewModel : ViewModelBase
         if (ClipboardHelper.TrySetText(prompt, out var error))
         {
             StatusMessage = "Prompt gekopieerd naar klembord";
+            TriggerStatusHighlight();
         }
         else
         {
@@ -466,23 +504,28 @@ public sealed class MainViewModel : ViewModelBase
         var prompt = AiAssistantService.BuildTerminalPrompt(SelectedPackage, SelectedDetails);
         _aiAssistantService.TryLaunchLocalCli(tool.Kind, prompt, out var message);
         StatusMessage = message;
+        TriggerStatusHighlight();
         AppendLog($"[Vraag AI] {message}");
     }
 
     public void LoadSnapshot(ScanSnapshot snapshot)
     {
         ReplaceItems(
-            snapshot.Items.Select(s => new PackageUpdateItem
+            snapshot.Items.Select(s =>
             {
-                Name = s.Name,
-                Id = s.Id,
-                CurrentVersion = s.CurrentVersion,
-                AvailableVersion = s.AvailableVersion,
-                Source = s.Source,
-                PinType = s.PinType,
-                PinnedVersion = s.PinnedVersion,
-                IsPinned = s.IsPinned,
-                Status = s.IsPinned ? $"Vastgepind ({s.PinType})" : "Beschikbaar"
+                var item = new PackageUpdateItem
+                {
+                    Name = s.Name,
+                    Id = s.Id,
+                    CurrentVersion = s.CurrentVersion,
+                    AvailableVersion = s.AvailableVersion,
+                    Source = s.Source,
+                    PinType = s.PinType,
+                    PinnedVersion = s.PinnedVersion,
+                    IsPinned = s.IsPinned
+                };
+                item.Status = item.IsUpdateBlockedByPin ? $"Vastgepind ({item.PinSummary})" : "Beschikbaar";
+                return item;
             }).ToList(),
             snapshot.Pins);
 
@@ -493,6 +536,7 @@ public sealed class MainViewModel : ViewModelBase
     public async Task ScanAsync()
     {
         IsScanning = true;
+        IsStatusHighlighted = false;
         IsProgressIndeterminate = true;
         ProgressValue = 0;
         ProgressMaximum = 1;
@@ -506,7 +550,7 @@ public sealed class MainViewModel : ViewModelBase
             ReplaceItems(result.Updates, result.Pins);
             SaveCurrentSnapshot(result.Updates, result.Pins);
 
-            var actionableCount = Updates.Count(i => !i.IsPinned && (!HideBetaVersions || !BetaVersionFilter.IsPreRelease(i.Id, i.AvailableVersion)));
+            var actionableCount = Updates.Count(i => !i.IsUpdateBlockedByPin && (!HideBetaVersions || !BetaVersionFilter.IsPreRelease(i.Id, i.AvailableVersion)));
             StatusMessage = actionableCount switch
             {
                 0 => "Alle niet-vastgepinde apps zijn up-to-date.",
@@ -616,7 +660,7 @@ public sealed class MainViewModel : ViewModelBase
     {
         var selectable = FilteredUpdates
             .Cast<PackageUpdateItem>()
-            .Where(i => !i.IsPinned && !i.IsBusy && !i.IsUpdated)
+            .Where(i => !i.IsUpdateBlockedByPin && !i.IsBusy && !i.IsUpdated)
             .ToList();
 
         if (selectable.Count == 0)
@@ -660,6 +704,8 @@ public sealed class MainViewModel : ViewModelBase
         await ExecutePinActionAsync(
             item,
             () => _winGetService.AddPinAsync(item.Id, blocking: false, versionMask: null, AppendLog),
+            PinType.Pinning,
+            pinnedVersion: string.Empty,
             $"Standaard vastpinnen van {item.Name}...");
     }
 
@@ -673,6 +719,8 @@ public sealed class MainViewModel : ViewModelBase
         await ExecutePinActionAsync(
             item,
             () => _winGetService.AddPinAsync(item.Id, blocking: true, versionMask: null, AppendLog),
+            PinType.Blocking,
+            pinnedVersion: string.Empty,
             $"Alle updates blokkeren voor {item.Name}...");
     }
 
@@ -683,10 +731,13 @@ public sealed class MainViewModel : ViewModelBase
             return;
         }
 
+        var mask = item.MajorVersionMask;
         await ExecutePinActionAsync(
             item,
-            () => _winGetService.AddPinAsync(item.Id, blocking: false, versionMask: item.MajorVersionMask, AppendLog),
-            $"Vastpinnen van {item.Name} op {item.MajorVersionMask}...");
+            () => _winGetService.AddPinAsync(item.Id, blocking: false, versionMask: mask, AppendLog),
+            PinType.Gating,
+            pinnedVersion: mask,
+            $"Vastpinnen van {item.Name} op {mask}...");
     }
 
     private async Task RemovePinAsync(PackageUpdateItem? item)
@@ -699,10 +750,17 @@ public sealed class MainViewModel : ViewModelBase
         await ExecutePinActionAsync(
             item,
             () => _winGetService.RemovePinAsync(item.Id, AppendLog),
+            PinType.None,
+            pinnedVersion: string.Empty,
             $"Pin verwijderen voor {item.Name}...");
     }
 
-    private async Task ExecutePinActionAsync(PackageUpdateItem item, Func<Task<bool>> action, string busyMessage)
+    private async Task ExecutePinActionAsync(
+        PackageUpdateItem item,
+        Func<Task<bool>> action,
+        PinType targetPinType,
+        string pinnedVersion,
+        string busyMessage)
     {
         IsPinOperationRunning = true;
         item.IsBusy = true;
@@ -711,12 +769,32 @@ public sealed class MainViewModel : ViewModelBase
         try
         {
             var succeeded = await action();
-            var freshPins = await _winGetService.GetPinsAsync(AppendLog);
-            ApplyUpdatedPins(freshPins);
+            if (succeeded)
+            {
+                var updatedPins = _allPins
+                    .Where(p => !string.Equals(p.Id, item.Id, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
 
-            StatusMessage = succeeded
-                ? $"Pin-status bijgewerkt voor {item.Name}."
-                : $"Pin-actie mislukt voor {item.Name}. Zie het logvenster voor details.";
+                if (targetPinType != PinType.None)
+                {
+                    updatedPins.Add(new PackagePinInfo
+                    {
+                        Name = item.Name,
+                        Id = item.Id,
+                        Version = item.CurrentVersion,
+                        Source = item.Source,
+                        PinType = targetPinType,
+                        PinnedVersion = pinnedVersion
+                    });
+                }
+
+                ApplyUpdatedPins(updatedPins);
+                StatusMessage = $"Pin-status bijgewerkt voor {item.Name}.";
+            }
+            else
+            {
+                StatusMessage = $"Pin-actie mislukt voor {item.Name}. Zie het logvenster voor details.";
+            }
         }
         catch (Exception ex)
         {
@@ -781,9 +859,24 @@ public sealed class MainViewModel : ViewModelBase
     {
         var queue = FilteredUpdates
             .Cast<PackageUpdateItem>()
-            .Where(i => i.IsSelected && !i.IsPinned && !i.IsUpdated)
+            .Where(i => i.IsSelected && !i.IsUpdateBlockedByPin && !i.IsUpdated)
             .ToList();
 
+        await RunUpdateQueueAsync(queue);
+    }
+
+    private async Task UpdateSinglePackageAsync(PackageUpdateItem? item)
+    {
+        if (item is null || !CanStartSingleUpdate || item.IsUpdateBlockedByPin || item.IsUpdated || item.IsBusy)
+        {
+            return;
+        }
+
+        await RunUpdateQueueAsync([item]);
+    }
+
+    private async Task RunUpdateQueueAsync(List<PackageUpdateItem> queue)
+    {
         if (queue.Count == 0)
         {
             return;
@@ -794,6 +887,7 @@ public sealed class MainViewModel : ViewModelBase
         var ct = _updateCts.Token;
 
         IsUpdating = true;
+        IsStatusHighlighted = false;
         IsProgressIndeterminate = queue.Count == 1;
         ProgressMaximum = queue.Count;
         ProgressValue = 0;
@@ -801,6 +895,8 @@ public sealed class MainViewModel : ViewModelBase
         foreach (var item in queue)
         {
             item.Status = "Wachten...";
+            item.ErrorSummary = null;
+            item.RowVisualState = PackageRowVisualState.Queued;
         }
 
         var updatedCount = 0;
@@ -817,6 +913,7 @@ public sealed class MainViewModel : ViewModelBase
                 if (ct.IsCancellationRequested)
                 {
                     item.Status = "Geannuleerd";
+                    item.RowVisualState = PackageRowVisualState.Idle;
                     continue;
                 }
 
@@ -824,8 +921,12 @@ public sealed class MainViewModel : ViewModelBase
                 var targetVersion = item.AvailableVersion;
 
                 item.IsBusy = true;
+                item.UpdatePhaseText = "Bijwerken...";
                 item.Status = "Bijwerken...";
-                StatusMessage = $"Bijwerken ({i + 1}/{queue.Count}): {item.Name}...";
+                item.RowVisualState = PackageRowVisualState.Updating;
+                StatusMessage = queue.Count == 1
+                    ? $"Bijwerken: {item.Name}..."
+                    : $"Bijwerken ({i + 1}/{queue.Count}): {item.Name}...";
                 if (queue.Count > 1)
                 {
                     ProgressValue = i + 0.15;
@@ -839,6 +940,7 @@ public sealed class MainViewModel : ViewModelBase
                         line =>
                         {
                             AppendLog(line);
+                            UpdateRowPhaseFromOutput(item, line);
                             if (queue.Count > 1)
                             {
                                 UpdateMultiAppPhaseProgress(itemIndex, line);
@@ -863,6 +965,9 @@ public sealed class MainViewModel : ViewModelBase
                         item.CurrentVersion = item.AvailableVersion;
                         item.IsUpdated = true;
                         item.IsSelected = false;
+                        item.RowVisualState = outcome.RequiresReboot
+                            ? PackageRowVisualState.RebootRequired
+                            : PackageRowVisualState.Succeeded;
                         if (ReferenceEquals(SelectedPackage, item))
                         {
                             OnPropertyChanged(nameof(SelectedVersionTransition));
@@ -876,16 +981,21 @@ public sealed class MainViewModel : ViewModelBase
                     else
                     {
                         failedCount++;
+                        item.ErrorSummary = outcome.ErrorSummary;
+                        item.RowVisualState = PackageRowVisualState.Failed;
                     }
                 }
                 catch (OperationCanceledException)
                 {
                     item.Status = "Geannuleerd";
+                    item.RowVisualState = PackageRowVisualState.Idle;
                 }
                 catch (Exception ex)
                 {
                     failedCount++;
                     item.Status = $"Mislukt ({ex.Message})";
+                    item.ErrorSummary = ex.Message;
+                    item.RowVisualState = PackageRowVisualState.Failed;
                     AppendLog($"Fout bij bijwerken {item.Id}: {ex.Message}");
                     RecordUpdateHistory(
                         item.Name,
@@ -916,6 +1026,8 @@ public sealed class MainViewModel : ViewModelBase
             {
                 StatusMessage = $"Klaar: {updatedCount} bijgewerkt, {failedCount} mislukt.";
             }
+
+            TriggerStatusHighlight();
         }
         finally
         {
@@ -958,25 +1070,70 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
-    private void UpdateMultiAppPhaseProgress(int itemIndex, string line)
+    internal static string? DetectUpdatePhaseLabel(string line)
     {
-        double? nextProgress = null;
-        if (line.Contains("Starting package install", StringComparison.OrdinalIgnoreCase)
-            || line.Contains("installatie", StringComparison.OrdinalIgnoreCase))
+        if (string.IsNullOrWhiteSpace(line))
         {
-            nextProgress = itemIndex + 0.70;
-        }
-        else if (line.Contains("verified", StringComparison.OrdinalIgnoreCase)
-            || line.Contains("geverifieerd", StringComparison.OrdinalIgnoreCase))
-        {
-            nextProgress = itemIndex + 0.50;
-        }
-        else if (line.Contains("Downloading", StringComparison.OrdinalIgnoreCase)
-            || line.Contains("Downloaden", StringComparison.OrdinalIgnoreCase))
-        {
-            nextProgress = itemIndex + 0.30;
+            return null;
         }
 
+        if (line.Contains("verified", StringComparison.OrdinalIgnoreCase)
+            || line.Contains("geverifieerd", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Verifiëren...";
+        }
+
+        if (line.Contains("Starting package install", StringComparison.OrdinalIgnoreCase)
+            || line.Contains("pakketinstallatie", StringComparison.OrdinalIgnoreCase)
+            || line.Contains("installatie starten", StringComparison.OrdinalIgnoreCase)
+            || line.Contains("Installeren", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Installeren...";
+        }
+
+        if (line.Contains("Downloading", StringComparison.OrdinalIgnoreCase)
+            || line.Contains("Downloaden", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Downloaden...";
+        }
+
+        return null;
+    }
+
+    private static void UpdateRowPhaseFromOutput(PackageUpdateItem item, string line)
+    {
+        var phase = DetectUpdatePhaseLabel(line);
+        if (phase is null)
+        {
+            return;
+        }
+
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess())
+        {
+            dispatcher.BeginInvoke(() =>
+            {
+                if (item.RowVisualState == PackageRowVisualState.Updating)
+                {
+                    item.UpdatePhaseText = phase;
+                }
+            });
+        }
+        else if (item.RowVisualState == PackageRowVisualState.Updating)
+        {
+            item.UpdatePhaseText = phase;
+        }
+    }
+
+    private void UpdateMultiAppPhaseProgress(int itemIndex, string line)
+    {
+        double? nextProgress = DetectUpdatePhaseLabel(line) switch
+        {
+            "Downloaden..." => itemIndex + 0.30,
+            "Verifiëren..." => itemIndex + 0.50,
+            "Installeren..." => itemIndex + 0.70,
+            _ => null
+        };
         if (nextProgress is double target)
         {
             var dispatcher = Application.Current?.Dispatcher;
@@ -997,6 +1154,52 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
+    private void TriggerStatusHighlight()
+    {
+        _statusHighlightCts?.Cancel();
+        _statusHighlightCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _statusHighlightCts = cts;
+
+        IsStatusHighlighted = true;
+        _ = ClearStatusHighlightAfterDelayAsync(cts);
+    }
+
+    private async Task ClearStatusHighlightAfterDelayAsync(CancellationTokenSource cts)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5), cts.Token).ConfigureAwait(false);
+            if (cts.IsCancellationRequested)
+            {
+                return;
+            }
+
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher is null || dispatcher.CheckAccess())
+            {
+                if (ReferenceEquals(_statusHighlightCts, cts))
+                {
+                    IsStatusHighlighted = false;
+                }
+            }
+            else
+            {
+                await dispatcher.InvokeAsync(() =>
+                {
+                    if (ReferenceEquals(_statusHighlightCts, cts))
+                    {
+                        IsStatusHighlighted = false;
+                    }
+                });
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Replaced by a newer status highlight.
+        }
+    }
+
     private void CancelUpdate()
     {
         if (_updateCts is not null && !_updateCts.IsCancellationRequested)
@@ -1009,7 +1212,7 @@ public sealed class MainViewModel : ViewModelBase
 
     private void OnUpdateItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(PackageUpdateItem.IsSelected) or nameof(PackageUpdateItem.IsPinned))
+        if (e.PropertyName is nameof(PackageUpdateItem.IsSelected) or nameof(PackageUpdateItem.IsPinned) or nameof(PackageUpdateItem.IsUpdateBlockedByPin))
         {
             NotifySelectionChanged();
         }
@@ -1025,6 +1228,7 @@ public sealed class MainViewModel : ViewModelBase
     private void NotifySelectionChanged()
     {
         OnPropertyChanged(nameof(SelectedCount));
+        OnPropertyChanged(nameof(IsSingleSelectionMode));
         OnPropertyChanged(nameof(UpdateButtonText));
         OnPropertyChanged(nameof(FilterSummaryText));
         RaiseAllCommandStates();
@@ -1035,12 +1239,14 @@ public sealed class MainViewModel : ViewModelBase
         ScanCommand.RaiseCanExecuteChanged();
         ToggleSelectAllCommand.RaiseCanExecuteChanged();
         UpdateSelectedCommand.RaiseCanExecuteChanged();
+        UpdateSinglePackageCommand.RaiseCanExecuteChanged();
         CancelUpdateCommand.RaiseCanExecuteChanged();
         ToggleStandardPinCommand.RaiseCanExecuteChanged();
         PinStandardCommand.RaiseCanExecuteChanged();
         PinBlockingCommand.RaiseCanExecuteChanged();
         PinMajorVersionCommand.RaiseCanExecuteChanged();
         RemovePinCommand.RaiseCanExecuteChanged();
+        RestartAsAdminCommand.RaiseCanExecuteChanged();
     }
 
     public void AppendLog(string line)
@@ -1093,6 +1299,7 @@ public sealed class MainViewModel : ViewModelBase
         if (ClipboardHelper.TrySetText(LogText, out var error))
         {
             StatusMessage = "WinGet-log gekopieerd naar klembord.";
+            TriggerStatusHighlight();
         }
         else
         {
