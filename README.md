@@ -4,6 +4,16 @@ A lightweight, native Windows 11 desktop GUI wrapper for **WinGet**, built with 
 
 AppProof is designed with zero external UI libraries, a calm deep ocean-blue and teal interface matched to its app icon, fixed non-shifting layouts, 1-click and batch updates with inline row progress, pre-update AI risk checks, full update history with guided rollbacks, and silent scheduled update checks without keeping a background process running.
 
+![AppProof Main Window](docs/screenshots/main-window.png)
+
+---
+
+## Screenshots
+
+| Update History & Guided Rollback | Scheduled Background Checks & Cleanup |
+| :---: | :---: |
+| ![AppProof History & Rollback](docs/screenshots/history-window.png) | ![AppProof Schedule & Settings](docs/screenshots/schedule-window.png) |
+
 ---
 
 ## Download & Installation Options
@@ -114,6 +124,7 @@ AppProof is an independent graphical wrapper around **Microsoft WinGet** (`winge
 ```text
 AppProof/
 ├── Assets/                     # Transparent app.ico & app-icon.png
+├── docs/screenshots/           # Application screenshots used in README
 ├── installer/AppProof.iss      # Smart Inno Setup 6 installer script (Program Files)
 ├── scripts/build-release.ps1   # Release script (3 executables + SHA256SUMS.txt)
 ├── src/AppProof/
