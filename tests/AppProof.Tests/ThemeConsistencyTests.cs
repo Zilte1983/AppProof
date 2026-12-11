@@ -195,6 +195,7 @@ public partial class ThemeConsistencyTests
                 var mainVm = new MainViewModel(wg, settings, ts, cleanup, history, backupService: backup);
                 var backupVm = new BackupViewModel(backup, history, _ => { }, () => true);
                                 var scheduleVm = new ScheduleViewModel(ts, settings, cleanup, settings.LoadSettings());
+                var settingsVm = new SettingsViewModel(settings, settings.LoadSettings());
                 var allPinsVm = new AllPinsViewModel(wg, [], _ => { });
 
                 Window[] windows =
@@ -203,6 +204,7 @@ public partial class ThemeConsistencyTests
                     new BackupWindow(backupVm, autoScanOnLoad: false),
                     new HistoryWindow(wg, history, _ => { }, () => true, () => Task.CompletedTask),
                     new ScheduleWindow(scheduleVm),
+                    new SettingsWindow(settingsVm),
                     new AllPinsWindow(allPinsVm)
                 ];
 

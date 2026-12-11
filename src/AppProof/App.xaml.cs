@@ -60,6 +60,7 @@ public partial class App : Application
         var historyService = new HistoryService(settingsService.AppDataDirectory);
         var aiAssistantService = new AiAssistantService();
         var backupService = new BackupService();
+        var appUpdateService = new AppUpdateService();
 
         if (isCleanup)
         {
@@ -115,7 +116,8 @@ public partial class App : Application
             cleanupService,
             historyService,
             aiAssistantService,
-            backupService);
+            backupService,
+            appUpdateService);
         _mainWindow = new MainWindow(
             _mainViewModel,
             openedFromToast: isToastActivated,
