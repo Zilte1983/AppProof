@@ -11,24 +11,6 @@
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
         Icon="pack://application:,,,/AppProof;component/Assets/app.ico">
-    <Window.Resources>
-        <Style x:Key="HistoryStatusTextStyle" TargetType="TextBlock" BasedOn="{StaticResource DataGridCenteredTextStyle}">
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="ToolTip" Value="{Binding StatusTooltip}" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding StatusDisplay}" Value="Geslaagd">
-                    <Setter Property="Foreground" Value="{StaticResource AppProofAccentTealBrush}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding StatusDisplay}" Value="Herstart vereist">
-                    <Setter Property="Foreground" Value="#F5B951" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding StatusDisplay}" Value="Mislukt">
-                    <Setter Property="Foreground" Value="#FF7B7B" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-    </Window.Resources>
-
     <Grid Background="{StaticResource AppProofWindowBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="3" />
@@ -68,13 +50,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Grid Grid.Column="0" VerticalAlignment="Center">
-                    <TextBox Height="34"
-                             Padding="30,0,30,0"
-                             VerticalContentAlignment="Center"
-                             Background="{StaticResource AppProofSubtleSurfaceBrush}"
-                             Foreground="{StaticResource AppProofTextPrimaryBrush}"
-                             CaretBrush="{StaticResource AppProofAccentTealBrush}"
-                             BorderBrush="{StaticResource AppProofBorderBrush}"
+                    <TextBox Style="{StaticResource AppProofSearchTextBoxStyle}"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                              ToolTip="Filter op appnaam of pakket-ID" />
                     <TextBlock Text="&#xE721;"
@@ -143,13 +119,9 @@
                         </StackPanel>
                     </Button>
 
-                    <Border CornerRadius="6"
-                            Background="{StaticResource AppProofAccentSoftBrush}"
-                            BorderBrush="{StaticResource AppProofAccentBorderBrush}"
-                            BorderThickness="1"
-                            ToolTip="AppProof draait met Administratorrechten">
+                    <Border ToolTip="AppProof draait met Administratorrechten">
                         <Border.Style>
-                            <Style TargetType="Border">
+                            <Style TargetType="Border" BasedOn="{StaticResource AppProofAdminBadgeStyle}">
                                 <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsAdministrator}" Value="True">
