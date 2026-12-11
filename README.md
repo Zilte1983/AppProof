@@ -1,8 +1,8 @@
 # AppProof
 
-A lightweight, native Windows 11 desktop GUI wrapper for **WinGet**, built with **C# and .NET 10 WPF**.
+A lightweight, native Windows 11/10 desktop GUI wrapper for **WinGet**, built with **C# and .NET 10 WPF**.
 
-AppProof is designed with zero external UI libraries, a calm deep ocean-blue and teal interface matched to its app icon, fixed non-shifting layouts, 1-click and batch updates with inline row progress, pre-update AI risk checks, full update history with guided rollbacks, and silent scheduled update checks without keeping a background process running.
+AppProof is designed with zero external UI libraries, a centralized Deep Ocean Blue & Emerald Teal theme (`Themes/AppProofTheme.xaml`) matched to its app icon, fixed non-shifting layouts, 1-click and batch updates with inline row progress, pre-update AI risk checks, full update history with guided rollbacks, WinGet backup & selective restore with manual checklist, scheduled background checks & automatic backups, and built-in SHA-256 verified self-updates via GitHub Releases.
 
 ![AppProof Main Window](docs/screenshots/main-window.png)
 
@@ -10,7 +10,7 @@ AppProof is designed with zero external UI libraries, a calm deep ocean-blue and
 
 ## Screenshots
 
-| Update History & Guided Rollback | Scheduled Background Checks & Cleanup |
+| Update History & Guided Rollback | Scheduled Background Checks & Automatic Backups |
 | :---: | :---: |
 | ![AppProof History & Rollback](docs/screenshots/history-window.png) | ![AppProof Schedule & Settings](docs/screenshots/schedule-window.png) |
 
@@ -31,7 +31,7 @@ Each release provides **3 Windows x64 downloads** (plus `SHA256SUMS.txt`):
 ## Features
 
 - **Async Update & Pin Scanning**
-  - Runs `winget upgrade --include-pinned` and `winget pin list` asynchronously without spawning console windows.
+  - Runs `winget upgrade --include-pinned` and `winget pin list` asynchronously without spawning console windows (with non-interactive stdin/timeout safeguards for reliable scanning on both Windows 11 and Windows 10).
   - Supports both English and Dutch WinGet output (including WinGet `v1.29+` table layouts) and automatically resolves truncated `…` / `...` package IDs via a temporary `winget export` file.
 - **Stable-Only Filter**
   - Optional pre-release filter (enabled by default and shared with background checks) that hides `alpha`, `beta`, `rc`, `preview`, `prerelease`, `canary`, `nightly`, `dev`, and `insiders` packages.
@@ -41,33 +41,37 @@ Each release provides **3 Windows x64 downloads** (plus `SHA256SUMS.txt`):
     - **Standard pin (`Pinning`)** — skipped during upgrades
     - **Block all updates (`Blocking`)**
     - **Major version gate (`Gating`)** — e.g. `2.*` (automatically allows minor/patch updates inside the mask while blocking major jumps outside it)
-  - Dedicated **All Pins** window to inspect and remove any active WinGet pin (even for apps without pending updates).
+  - Dedicated **All Pins** window (`Alle pins` in the table action bar) to inspect and remove any active WinGet pin (even for apps without pending updates).
 - **Update Details Panel (`winget show`) & "Ask AI" Pre-Update Risk Check**
   - Resizable side panel showing release date, scrollable multiline release notes, and quick links to the changelog and website, with in-memory caching and instant cancellation when switching rows.
   - **"Vraag AI"** dropdown button builds a concise risk-assessment prompt from the selected package and fetched `winget show` release notes (cleanly truncated to 3,000 characters):
     - Always-available web options: **Open in Gemini**, **Open in Claude**, **Open in ChatGPT**, and **Copy prompt** (with retry-safe clipboard handling plus a silent, self-clearing Windows toast confirming *"Prompt gekopieerd — plak met Ctrl+V"* above the browser).
     - Optional local CLI detection via `where.exe` once on startup: if `claude`, `gemini`, or `codex` is installed, adds read-only/plan-mode terminal checks (`--permission-mode plan`, `--approval-mode=plan`, `--sandbox read-only`) launched via UTF-8 temp prompt files in PowerShell.
 - **1-Click & Batch Updates with Inline Progress**
-  - Dedicated table action bar directly above the updates list (**Alles / Niets** on the left; **Als Admin** / passive **Admin** badge, **Update selectie (X)**, and **Annuleren** aligned above the `Status` column).
+  - Dedicated table action bar directly above the updates list (**Alles / Niets** and **Alle pins** on the left; **Als Admin** / passive **Admin** badge, **Update selectie (X)**, and **Annuleren** aligned above the `Status` column).
   - Dynamic `Status` column per row:
     - Calm status text (`Beschikbaar`, `Wachten...`, `Vastgepind`) when idle.
     - Checking a single updatable app transforms its `Status` cell into a compact 1-click **Update** button (unchecking it or selecting 2+ apps switches cleanly back to calm text / batch mode via **Update selectie (X)**).
     - During 1-click or batch updates, the active row displays an inline animated gradient progress bar with live phase text (`Downloaden...`, `Verifiëren...`, `Installeren...`), shifting smoothly row by row while queued items wait.
     - Completed updates display clear per-row badges (**`✓ Bijgewerkt`**, **`Herstart nodig`**, or **`Mislukt`** with error tooltip).
   - Deliberately omits `--allow-reboot` to prevent unexpected system restarts, clearly reporting exit code `3010` when a reboot is needed later.
-  - Clean bottom status bar with highlighted completion/clipboard feedback and a clear `14px` overall progress bar.
+- **Backup & Selective Restore (`Back-up`)**
+  - Two-tab backup & migration tool (`BackupWindow`) matching the main window layout (unified top search, filter toggles, integrated table action bar with **Als Admin** + `--open-backup`, inline row progress & status badges, and collapsible **Live WinGet-log**):
+    - **Tab 1 — Automatisch (WinGet):** Scans installed WinGet apps, lets you hide system components/runtimes and choose latest vs. exact versions, exports a standard `winget import`-compatible JSON, or loads an existing backup JSON to selectively install apps on a fresh PC (logging every result to `history.json`).
+    - **Tab 2 — Handmatige checklist:** Lists installed desktop apps not managed by WinGet (such as hardware drivers or standalone licensed software) and saves/copies a clean checklist alongside your JSON backup.
 - **Update History (`history.json`) & Guided Rollback**
-  - Automatically logs every completed update and rollback to `%AppData%\AppProof\history.json` (ISO 8601 timestamp, versions, exit code, reboot flag, and error summary) with atomic writes and corrupt-file recovery.
-  - Dedicated **Geschiedenis** window with instant search (app name / package ID), its own **Als Admin** restart button (reopening straight back into History via `--open-history`), log folder shortcut, clear-with-confirmation, and a safe 4-step rollback workflow:
-    1. Checks WinGet version availability via `winget show --id <Id> --exact --versions` (including trailing `.0` tolerance such as `2.4.1.0` vs `2.4.1`).
-    2. Displays an explicit confirmation dialog with the exact version jump and uninstall warning.
-    3. Runs a clean two-step `winget uninstall` (without `--accept-package-agreements`) followed by `winget install --version <MatchedVersion>`, streaming all output to the live log and recording the rollback in `history.json`.
-    4. Immediately offers to add a blocking pin (`winget pin add --blocking`) and refreshes the main list.
-- **Silent Scheduled Checks & Native Notifications**
-  - Flexible Windows Task Scheduler integration (`AppProofCheck` — **Off**, **Daily**, **Weekly**, or **Monthly** at a chosen time, no admin rights required).
-  - Runs silently via `--check-only`, caches results to `%AppData%\AppProof\last-scan.json`, and displays a single native Windows toast notification. Clicking the toast opens AppProof with the cached scan loaded immediately.
+  - Automatically logs every completed update, backup install, and rollback to `%AppData%\AppProof\history.json` (ISO 8601 timestamp, versions, exit code, reboot flag, and error summary) with atomic writes and corrupt-file recovery.
+  - Dedicated **Geschiedenis** window with instant search, its own **Als Admin** restart button (`--open-history`), log folder shortcut, clear-with-confirmation, and a safe 4-step rollback workflow (`winget show --versions` check → explicit confirmation → two-step `winget uninstall` + `winget install --version` → offer blocking pin).
+- **Silent Scheduled Checks & Automatic Backups (`Planning`)**
+  - Flexible Windows Task Scheduler integration (no admin rights required) with two dedicated tabs:
+    - **Updatecontrole (`AppProofCheck` / `--check-only`):** Runs silently on a daily, weekly, or monthly schedule, caches results to `%AppData%\AppProof\last-scan.json`, and displays a single native Windows toast notification.
+    - **Automatische back-up (`AppProofBackup` / `--auto-backup`):** Automatically refreshes `appproof-backup.json` and `appproof-handmatig.txt` in a fixed backup folder on your chosen schedule.
+- **Built-In Self-Update with SHA-256 Verification (`Instellingen`)**
+  - Compact gear icon in the top-right toolbar opens **Instellingen** (`SettingsWindow`) with version/install-mode info, automatic 24-hour GitHub Releases check toggle, and manual check/update actions.
+  - When a newer stable release is found, shows a subtle dismissible banner in the main window and an indicator dot on the gear icon.
+  - Strictly validates trusted `https://` GitHub download URLs and verifies `SHA256SUMS.txt` before launching the installer (installed version) or saving the verified `.exe` and selecting it in Explorer (portable version).
 - **Clean Portable & Installer Support**
-  - Built-in cleanup (`--cleanup` / `--cleanup-keep-data`) that cleanly removes the scheduled task, Windows notification shortcut, and (optionally) `%AppData%\AppProof`.
+  - Built-in cleanup (`--cleanup` / `--cleanup-keep-data`) that cleanly removes both scheduled tasks (`AppProofCheck`, `AppProofBackup`), the Windows notification shortcut, and (optionally) `%AppData%\AppProof`.
   - Standard Windows [Inno Setup script](installer/AppProof.iss) (`installer/AppProof.iss`) with automatic `.NET 10 Desktop Runtime` detection and user-friendly uninstall choice.
 
 ---
@@ -103,9 +107,11 @@ All generated release artifacts are written to `dist\v<version>\`.
 | Flag | Description |
 |---|---|
 | `--check-only` | Runs a silent background scan using the saved beta filter, writes `%AppData%\AppProof\last-scan.json`, shows a native Windows toast if updates are found, and exits immediately. |
+| `--auto-backup` | Runs a silent background app-list backup into the configured fixed backup folder (`appproof-backup.json` + `appproof-handmatig.txt`) and exits immediately. |
 | `--open-history` | Opens AppProof directly into the **Geschiedenis** window (loading `%AppData%\AppProof\last-scan.json` instead of blocking on a fresh scan) — used automatically when clicking **Als Admin** inside History. |
-| `--cleanup` | Removes the `AppProofCheck` Windows Task Scheduler entry, toast notification shortcut, and `%AppData%\AppProof` settings/cache/history directory. |
-| `--cleanup-keep-data` | Removes the `AppProofCheck` Windows Task Scheduler entry and toast notification shortcut while keeping `%AppData%\AppProof` (settings & update history). Used by the uninstaller when the user chooses to keep their data. |
+| `--open-backup` | Opens AppProof directly into the **Back-up** window — used automatically when clicking **Als Admin** inside Backup & Restore. |
+| `--cleanup` | Removes the `AppProofCheck` and `AppProofBackup` Windows Task Scheduler entries, toast notification shortcut, and `%AppData%\AppProof` settings/cache/history directory. |
+| `--cleanup-keep-data` | Removes the scheduled tasks and toast notification shortcut while keeping `%AppData%\AppProof` (settings & update history). Used by the uninstaller when the user chooses to keep their data. |
 
 ---
 
@@ -113,8 +119,8 @@ All generated release artifacts are written to `dist\v<version>\`.
 
 AppProof is an independent graphical wrapper around **Microsoft WinGet** (`winget.exe`). All software packages, manifests, and installers are provided by their respective third-party publishers and WinGet repositories — not by AppProof.
 
-- **Use at your own risk:** Installing updates or performing rollbacks (which uninstall the current version and reinstall a previous one) is performed at your own responsibility. Neither AppProof nor its authors can be held liable for broken installations, incompatible upgrades, lost application settings, or data loss caused by third-party installers or WinGet packages.
-- **Back up critical settings:** Before major upgrades or rollbacks of important software, consider backing up important project files and application configurations. Use the built-in **Release Notes**, **Pinning**, and **Vraag AI** tools to review changes beforehand.
+- **Use at your own risk:** Installing updates, restoring backups, or performing rollbacks (which uninstall the current version and reinstall a previous one) is performed at your own responsibility. Neither AppProof nor its authors can be held liable for broken installations, incompatible upgrades, lost application settings, or data loss caused by third-party installers or WinGet packages.
+- **Back up critical settings:** Before major upgrades or rollbacks of important software, consider backing up important project files and application configurations. Use the built-in **Release Notes**, **Pinning**, **Back-up**, and **Vraag AI** tools to review changes beforehand.
 - **AI risk checks are informational only:** Any summary or recommendation generated via external AI assistants (Gemini, Claude, ChatGPT, or local CLIs) is purely an informational aid and comes with no guarantee of accuracy.
 
 ---
@@ -129,11 +135,12 @@ AppProof/
 ├── scripts/build-release.ps1   # Release script (3 executables + SHA256SUMS.txt)
 ├── src/AppProof/
 │   ├── Helpers/                # Attached WPF behaviors (smooth DataGrid column resizing)
-│   ├── Models/                 # Data models (updates, pins, details, settings, schedule, history, local AI CLI)
-│   ├── Services/               # WinGet runner/parser, AI assistant, history, clipboard, elevation, beta filter, Task Scheduler, toast, cleanup
+│   ├── Models/                 # Data models (updates, pins, details, settings, schedule, history, backup, self-update, local AI CLI)
+│   ├── Services/               # WinGet runner/parser, backup, self-update, AI assistant, history, clipboard, elevation, beta filter, Task Scheduler, toast, cleanup
+│   ├── Themes/                 # Central AppProofTheme.xaml (single source of truth for all colors & shared styles)
 │   ├── ViewModels/             # MVVM view models & async commands
-│   └── Views/                  # MainWindow, AllPinsWindow, ScheduleWindow, HistoryWindow
-└── tests/AppProof.Tests/       # xUnit tests (parsers, filters, AI assistant, history/rollback, pin workflows, Task Scheduler XML, WPF visual-tree & UX workflows)
+│   └── Views/                  # MainWindow, BackupWindow, HistoryWindow, ScheduleWindow, SettingsWindow, AllPinsWindow
+└── tests/AppProof.Tests/       # xUnit tests (parsers, filters, backup, self-update/SHA-256, AI assistant, history/rollback, pin workflows, theme consistency, WPF visual-tree tests)
 ```
 
 ---

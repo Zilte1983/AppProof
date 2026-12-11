@@ -12,6 +12,10 @@ public sealed record TaskOperationResult(bool Succeeded, string Message);
 public sealed class TaskSchedulerService
 {
     public const string TaskName = "AppProofCheck";
+    public const string BackupTaskName = "AppProofBackup";
+    public const string CheckOnlyArgument = "--check-only";
+    public const string AutoBackupArgument = "--auto-backup";
+
     private static readonly XNamespace TaskNs = "http://schemas.microsoft.com/windows/2004/02/mit/task";
 
     private readonly IProcessRunner _processRunner;
@@ -21,11 +25,49 @@ public sealed class TaskSchedulerService
         _processRunner = processRunner ?? new ProcessRunner();
     }
 
-    public async Task<ScheduleConfig> QueryScheduleAsync(CancellationToken cancellationToken = default)
+    public Task<ScheduleConfig> QueryScheduleAsync(CancellationToken cancellationToken = default)
+        => QueryTaskScheduleAsync(TaskName, cancellationToken);
+
+    public Task<ScheduleConfig> QueryBackupScheduleAsync(CancellationToken cancellationToken = default)
+        => QueryTaskScheduleAsync(BackupTaskName, cancellationToken);
+
+    public Task<TaskOperationResult> ApplyScheduleAsync(
+        ScheduleConfig config,
+        string? processPathOverride = null,
+        CancellationToken cancellationToken = default)
+        => ApplyTaskScheduleAsync(
+            TaskName,
+            config,
+            arguments: CheckOnlyArgument,
+            description: "Stille updatecontrole voor AppProof via WinGet.",
+            requireNetwork: true,
+            processPathOverride: processPathOverride,
+            cancellationToken: cancellationToken);
+
+    public Task<TaskOperationResult> ApplyBackupScheduleAsync(
+        ScheduleConfig config,
+        string? processPathOverride = null,
+        CancellationToken cancellationToken = default)
+        => ApplyTaskScheduleAsync(
+            BackupTaskName,
+            config,
+            arguments: AutoBackupArgument,
+            description: "Automatische stille app-lijst back-up voor AppProof via WinGet.",
+            requireNetwork: false,
+            processPathOverride: processPathOverride,
+            cancellationToken: cancellationToken);
+
+    public Task<TaskOperationResult> DeleteScheduleAsync(CancellationToken cancellationToken = default)
+        => DeleteTaskScheduleAsync(TaskName, cancellationToken);
+
+    public Task<TaskOperationResult> DeleteBackupScheduleAsync(CancellationToken cancellationToken = default)
+        => DeleteTaskScheduleAsync(BackupTaskName, cancellationToken);
+
+    private async Task<ScheduleConfig> QueryTaskScheduleAsync(string taskName, CancellationToken cancellationToken)
     {
         var result = await _processRunner.RunAsync(
             "schtasks.exe",
-            ["/Query", "/TN", TaskName, "/XML"],
+            ["/Query", "/TN", taskName, "/XML"],
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
         if (result.ExitCode != 0 || string.IsNullOrWhiteSpace(result.StandardOutput))
@@ -36,14 +78,18 @@ public sealed class TaskSchedulerService
         return ParseTaskXml(result.StandardOutput);
     }
 
-    public async Task<TaskOperationResult> ApplyScheduleAsync(
+    private async Task<TaskOperationResult> ApplyTaskScheduleAsync(
+        string taskName,
         ScheduleConfig config,
-        string? processPathOverride = null,
-        CancellationToken cancellationToken = default)
+        string arguments,
+        string description,
+        bool requireNetwork,
+        string? processPathOverride,
+        CancellationToken cancellationToken)
     {
         if (config.Frequency == ScheduleFrequency.Off)
         {
-            return await DeleteScheduleAsync(cancellationToken).ConfigureAwait(false);
+            return await DeleteTaskScheduleAsync(taskName, cancellationToken).ConfigureAwait(false);
         }
 
         var exePath = processPathOverride ?? Environment.ProcessPath;
@@ -53,7 +99,7 @@ public sealed class TaskSchedulerService
         }
 
         var currentUser = WindowsIdentity.GetCurrent().Name;
-        var xml = BuildTaskXml(config, exePath, currentUser);
+        var xml = BuildTaskXml(config, exePath, currentUser, arguments, description, requireNetwork);
         var tempXmlPath = Path.Combine(Path.GetTempPath(), $"appproof-task-{Guid.NewGuid():N}.xml");
 
         try
@@ -63,7 +109,7 @@ public sealed class TaskSchedulerService
 
             var result = await _processRunner.RunAsync(
                 "schtasks.exe",
-                ["/Create", "/TN", TaskName, "/XML", tempXmlPath, "/F"],
+                ["/Create", "/TN", taskName, "/XML", tempXmlPath, "/F"],
                 cancellationToken: cancellationToken).ConfigureAwait(false);
 
             if (result.ExitCode == 0)
@@ -93,11 +139,11 @@ public sealed class TaskSchedulerService
         }
     }
 
-    public async Task<TaskOperationResult> DeleteScheduleAsync(CancellationToken cancellationToken = default)
+    private async Task<TaskOperationResult> DeleteTaskScheduleAsync(string taskName, CancellationToken cancellationToken)
     {
         var result = await _processRunner.RunAsync(
             "schtasks.exe",
-            ["/Delete", "/TN", TaskName, "/F"],
+            ["/Delete", "/TN", taskName, "/F"],
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
         if (result.ExitCode == 0)
@@ -108,7 +154,7 @@ public sealed class TaskSchedulerService
         // If task does not exist anymore, treat as already cleanly removed.
         var query = await _processRunner.RunAsync(
             "schtasks.exe",
-            ["/Query", "/TN", TaskName],
+            ["/Query", "/TN", taskName],
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
         if (query.ExitCode != 0)
@@ -124,6 +170,21 @@ public sealed class TaskSchedulerService
     }
 
     public static string BuildTaskXml(ScheduleConfig config, string executablePath, string userId)
+        => BuildTaskXml(
+            config,
+            executablePath,
+            userId,
+            arguments: CheckOnlyArgument,
+            description: "Stille updatecontrole voor AppProof via WinGet.",
+            requireNetwork: true);
+
+    public static string BuildTaskXml(
+        ScheduleConfig config,
+        string executablePath,
+        string userId,
+        string arguments,
+        string description,
+        bool requireNetwork)
     {
         var hour = Math.Clamp(config.Hour, 0, 23);
         var minute = Math.Clamp(config.Minute, 0, 59);
@@ -166,7 +227,7 @@ public sealed class TaskSchedulerService
             new XElement(TaskNs + "Task",
                 new XAttribute("version", "1.2"),
                 new XElement(TaskNs + "RegistrationInfo",
-                    new XElement(TaskNs + "Description", "Stille updatecontrole voor AppProof via WinGet.")),
+                    new XElement(TaskNs + "Description", description)),
                 new XElement(TaskNs + "Triggers",
                     new XElement(TaskNs + "CalendarTrigger",
                         new XElement(TaskNs + "StartBoundary", startBoundary),
@@ -184,7 +245,7 @@ public sealed class TaskSchedulerService
                     new XElement(TaskNs + "StopIfGoingOnBatteries", "false"),
                     new XElement(TaskNs + "AllowHardTerminate", "true"),
                     new XElement(TaskNs + "StartWhenAvailable", "true"),
-                    new XElement(TaskNs + "RunOnlyIfNetworkAvailable", "true"),
+                    new XElement(TaskNs + "RunOnlyIfNetworkAvailable", requireNetwork ? "true" : "false"),
                     new XElement(TaskNs + "AllowStartOnDemand", "true"),
                     new XElement(TaskNs + "Enabled", "true"),
                     new XElement(TaskNs + "Hidden", "true"),
@@ -193,7 +254,7 @@ public sealed class TaskSchedulerService
                     new XAttribute("Context", "Author"),
                     new XElement(TaskNs + "Exec",
                         new XElement(TaskNs + "Command", executablePath),
-                        new XElement(TaskNs + "Arguments", "--check-only")))));
+                        new XElement(TaskNs + "Arguments", arguments)))));
 
         return doc.Declaration + Environment.NewLine + doc.ToString();
     }

@@ -9,7 +9,7 @@ using AppProof.Services;
 
 namespace AppProof.ViewModels;
 
-public sealed class MainViewModel : ViewModelBase
+public sealed partial class MainViewModel : ViewModelBase
 {
     private const int MaxLogLength = 160_000;
 
@@ -19,6 +19,8 @@ public sealed class MainViewModel : ViewModelBase
     private readonly CleanupService _cleanupService;
     private readonly HistoryService _historyService;
     private readonly AiAssistantService _aiAssistantService;
+    private readonly BackupService _backupService;
+    private readonly AppUpdateService _appUpdateService;
     private readonly AppSettings _settings;
     private readonly StringBuilder _logBuilder = new();
     private readonly object _logLock = new();
@@ -54,7 +56,9 @@ public sealed class MainViewModel : ViewModelBase
         TaskSchedulerService taskSchedulerService,
         CleanupService cleanupService,
         HistoryService? historyService = null,
-        AiAssistantService? aiAssistantService = null)
+        AiAssistantService? aiAssistantService = null,
+        BackupService? backupService = null,
+        AppUpdateService? appUpdateService = null)
     {
         _winGetService = winGetService;
         _settingsService = settingsService;
@@ -62,6 +66,8 @@ public sealed class MainViewModel : ViewModelBase
         _cleanupService = cleanupService;
         _historyService = historyService ?? new HistoryService(settingsService.AppDataDirectory);
         _aiAssistantService = aiAssistantService ?? new AiAssistantService();
+        _backupService = backupService ?? new BackupService();
+        _appUpdateService = appUpdateService ?? new AppUpdateService();
 
         _settings = _settingsService.LoadSettings();
         _hideBetaVersions = _settings.HideBetaVersions;
@@ -88,6 +94,7 @@ public sealed class MainViewModel : ViewModelBase
         ClearLogCommand = new RelayCommand(ClearLog);
         CopyLogCommand = new RelayCommand(CopyLog, () => !string.IsNullOrEmpty(LogText));
         RestartAsAdminCommand = new RelayCommand(RestartAsAdmin, () => !IsUpdating && !IsPinOperationRunning && IsNotAdministrator);
+        InitializeAppUpdateCommands();
     }
 
     public ObservableCollection<PackageUpdateItem> Updates { get; }
@@ -102,6 +109,7 @@ public sealed class MainViewModel : ViewModelBase
     public CleanupService CleanupService => _cleanupService;
     public HistoryService HistoryService => _historyService;
     public AiAssistantService AiAssistantService => _aiAssistantService;
+    public BackupService BackupService => _backupService;
 
     public bool IsAdministrator => ElevationService.IsRunningAsAdministrator();
     public bool IsNotAdministrator => !IsAdministrator;
@@ -401,6 +409,7 @@ public sealed class MainViewModel : ViewModelBase
     public async Task InitializeAsync(bool openedFromToast, bool skipAutoScanForHistory = false)
     {
         _ = DetectLocalAiToolsOnceAsync();
+        _ = CheckForAppUpdatesSilentlyAsync();
 
         if (openedFromToast || skipAutoScanForHistory)
         {
@@ -1247,6 +1256,7 @@ public sealed class MainViewModel : ViewModelBase
         PinMajorVersionCommand.RaiseCanExecuteChanged();
         RemovePinCommand.RaiseCanExecuteChanged();
         RestartAsAdminCommand.RaiseCanExecuteChanged();
+        RaiseAppUpdateCommandStates();
     }
 
     public void AppendLog(string line)

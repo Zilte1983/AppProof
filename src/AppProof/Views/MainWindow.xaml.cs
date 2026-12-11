@@ -13,25 +13,43 @@ public partial class MainWindow : Window
     private readonly MainViewModel _viewModel;
     private readonly bool _openedFromToast;
     private readonly bool _openHistoryOnStartup;
+    private readonly bool _openBackupOnStartup;
 
-    public MainWindow(MainViewModel viewModel, bool openedFromToast = false, bool openHistoryOnStartup = false)
+    public MainWindow(
+        MainViewModel viewModel,
+        bool openedFromToast = false,
+        bool openHistoryOnStartup = false,
+        bool openBackupOnStartup = false)
     {
         InitializeComponent();
         _viewModel = viewModel;
         _openedFromToast = openedFromToast;
         _openHistoryOnStartup = openHistoryOnStartup;
+        _openBackupOnStartup = openBackupOnStartup;
         DataContext = _viewModel;
         Loaded += MainWindow_Loaded;
+        Closed += MainWindow_Closed;
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        await _viewModel.InitializeAsync(_openedFromToast, skipAutoScanForHistory: _openHistoryOnStartup);
+        await _viewModel.InitializeAsync(
+            _openedFromToast,
+            skipAutoScanForHistory: _openHistoryOnStartup || _openBackupOnStartup);
 
         if (_openHistoryOnStartup)
         {
             await OpenHistoryDialogAsync();
         }
+        else if (_openBackupOnStartup)
+        {
+            await OpenBackupDialogAsync();
+        }
+    }
+
+    private void MainWindow_Closed(object? sender, EventArgs e)
+    {
+        _viewModel.CancelBackgroundTasks();
     }
 
     private void PinChoiceButton_Click(object sender, RoutedEventArgs e)
@@ -73,28 +91,28 @@ public partial class MainWindow : Window
         var geminiItem = new MenuItem
         {
             Header = "Open in Gemini",
-            Icon = CreateFluentMenuIcon("\uE774", "#22D6CB")
+            Icon = CreateFluentMenuIcon("\uE774", "AppProofAccentTealBrush")
         };
         geminiItem.Click += (_, _) => _viewModel.AskWebAi("Gemini", AiAssistantService.GeminiUrl);
 
         var claudeItem = new MenuItem
         {
             Header = "Open in Claude",
-            Icon = CreateFluentMenuIcon("\uE774", "#22D6CB")
+            Icon = CreateFluentMenuIcon("\uE774", "AppProofAccentTealBrush")
         };
         claudeItem.Click += (_, _) => _viewModel.AskWebAi("Claude", AiAssistantService.ClaudeUrl);
 
         var chatGptItem = new MenuItem
         {
             Header = "Open in ChatGPT",
-            Icon = CreateFluentMenuIcon("\uE774", "#22D6CB")
+            Icon = CreateFluentMenuIcon("\uE774", "AppProofAccentTealBrush")
         };
         chatGptItem.Click += (_, _) => _viewModel.AskWebAi("ChatGPT", AiAssistantService.ChatGptUrl);
 
         var copyPromptItem = new MenuItem
         {
             Header = "Kopieer prompt",
-            Icon = CreateFluentMenuIcon("\uE8C8", "#5BB4FF")
+            Icon = CreateFluentMenuIcon("\uE8C8", "AppProofPrimaryBlueBrush")
         };
         copyPromptItem.Click += (_, _) => _viewModel.CopyAiPrompt();
 
@@ -114,7 +132,7 @@ public partial class MainWindow : Window
                 var cliItem = new MenuItem
                 {
                     Header = capturedTool.MenuLabel,
-                    Icon = CreateFluentMenuIcon("\uE756", "#22D6CB")
+                    Icon = CreateFluentMenuIcon("\uE756", "AppProofAccentTealBrush")
                 };
                 cliItem.Click += (_, _) => _viewModel.AskLocalAiCli(capturedTool);
                 menu.Items.Add(cliItem);
@@ -189,17 +207,18 @@ public partial class MainWindow : Window
             return null;
         }
 
-        return CreateFluentMenuIcon("\uE73E", "#22D6CB");
+        return CreateFluentMenuIcon("\uE73E", "AppProofAccentTealBrush");
     }
 
-    private static TextBlock CreateFluentMenuIcon(string glyph, string colorHex)
+    private static TextBlock CreateFluentMenuIcon(string glyph, string brushResourceKey)
     {
+        var brush = Application.Current?.TryFindResource(brushResourceKey) as Brush ?? Brushes.White;
         return new TextBlock
         {
             Text = glyph,
             FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
             FontSize = 12,
-            Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colorHex)),
+            Foreground = brush,
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center
         };
@@ -221,6 +240,31 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void BackupButton_Click(object sender, RoutedEventArgs e)
+    {
+        await OpenBackupDialogAsync();
+    }
+
+    private async Task OpenBackupDialogAsync()
+    {
+        var dialog = new BackupWindow(
+            _viewModel.BackupService,
+            _viewModel.HistoryService,
+            _viewModel.AppendLog,
+            canRunWinGetOperations: () => !_viewModel.IsScanning && !_viewModel.IsUpdating,
+            defaultBackupFolder: _viewModel.Settings.AutoBackupFolder)
+        {
+            Owner = this
+        };
+
+        dialog.ShowDialog();
+
+        if (dialog.NeedsMainRefresh && !_viewModel.IsScanning && !_viewModel.IsUpdating)
+        {
+            await _viewModel.ScanAsync();
+        }
+    }
+
     private void ScheduleButton_Click(object sender, RoutedEventArgs e)
     {
         var vm = new ScheduleViewModel(
@@ -230,6 +274,23 @@ public partial class MainWindow : Window
             _viewModel.Settings);
 
         var dialog = new ScheduleWindow(vm)
+        {
+            Owner = this
+        };
+
+        dialog.ShowDialog();
+    }
+
+    private void SettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var vm = new SettingsViewModel(
+            _viewModel.SettingsService,
+            _viewModel.Settings,
+            _viewModel.AppUpdateService,
+            _viewModel.AvailableAppUpdate,
+            onAppUpdateFound: _viewModel.ApplyDetectedAppUpdate);
+
+        var dialog = new SettingsWindow(vm)
         {
             Owner = this
         };
