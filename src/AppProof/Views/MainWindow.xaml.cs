@@ -13,24 +13,36 @@ public partial class MainWindow : Window
     private readonly MainViewModel _viewModel;
     private readonly bool _openedFromToast;
     private readonly bool _openHistoryOnStartup;
+    private readonly bool _openBackupOnStartup;
 
-    public MainWindow(MainViewModel viewModel, bool openedFromToast = false, bool openHistoryOnStartup = false)
+    public MainWindow(
+        MainViewModel viewModel,
+        bool openedFromToast = false,
+        bool openHistoryOnStartup = false,
+        bool openBackupOnStartup = false)
     {
         InitializeComponent();
         _viewModel = viewModel;
         _openedFromToast = openedFromToast;
         _openHistoryOnStartup = openHistoryOnStartup;
+        _openBackupOnStartup = openBackupOnStartup;
         DataContext = _viewModel;
         Loaded += MainWindow_Loaded;
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        await _viewModel.InitializeAsync(_openedFromToast, skipAutoScanForHistory: _openHistoryOnStartup);
+        await _viewModel.InitializeAsync(
+            _openedFromToast,
+            skipAutoScanForHistory: _openHistoryOnStartup || _openBackupOnStartup);
 
         if (_openHistoryOnStartup)
         {
             await OpenHistoryDialogAsync();
+        }
+        else if (_openBackupOnStartup)
+        {
+            await OpenBackupDialogAsync();
         }
     }
 
@@ -218,6 +230,31 @@ public partial class MainWindow : Window
         if (vm.PinsChanged)
         {
             _viewModel.ApplyUpdatedPins(vm.Pins);
+        }
+    }
+
+    private async void BackupButton_Click(object sender, RoutedEventArgs e)
+    {
+        await OpenBackupDialogAsync();
+    }
+
+    private async Task OpenBackupDialogAsync()
+    {
+        var dialog = new BackupWindow(
+            _viewModel.BackupService,
+            _viewModel.HistoryService,
+            _viewModel.AppendLog,
+            canRunWinGetOperations: () => !_viewModel.IsScanning && !_viewModel.IsUpdating,
+            defaultBackupFolder: _viewModel.Settings.AutoBackupFolder)
+        {
+            Owner = this
+        };
+
+        dialog.ShowDialog();
+
+        if (dialog.NeedsMainRefresh && !_viewModel.IsScanning && !_viewModel.IsUpdating)
+        {
+            await _viewModel.ScanAsync();
         }
     }
 
