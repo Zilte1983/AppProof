@@ -50,7 +50,7 @@
                         Width="36"
                         Height="36"
                         CornerRadius="8"
-                        Background="#28D8F3FF"
+                        Background="{StaticResource AppProofIconBadgeBgBrush}"
                         BorderBrush="{StaticResource AppProofAccentBorderBrush}"
                         BorderThickness="1"
                         HorizontalAlignment="Left"
@@ -74,13 +74,7 @@
 
                 <!-- Search box with embedded Fluent search glyph and fixed clear button -->
                 <Grid Grid.Column="4" VerticalAlignment="Center">
-                    <TextBox Height="34"
-                             Padding="30,0,30,0"
-                             VerticalContentAlignment="Center"
-                             Background="{StaticResource AppProofSubtleSurfaceBrush}"
-                             Foreground="{StaticResource AppProofTextPrimaryBrush}"
-                             CaretBrush="{StaticResource AppProofAccentTealBrush}"
-                             BorderBrush="{StaticResource AppProofBorderBrush}"
+                    <TextBox Style="{StaticResource AppProofSearchTextBoxStyle}"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                              ToolTip="Zoek op appnaam of pakket-ID" />
                     <TextBlock Text="&#xE721;"
@@ -186,13 +180,7 @@
                           IsChecked="{Binding ShowPinnedApps}"
                           VerticalAlignment="Center" />
 
-                <Border Grid.Column="4"
-                        Background="{StaticResource AppProofAccentSoftBrush}"
-                        BorderBrush="{StaticResource AppProofBorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="5"
-                        Padding="10,4"
-                        VerticalAlignment="Center">
+                <Border Grid.Column="4" Style="{StaticResource AppProofFilterPillStyle}">
                     <TextBlock Text="{Binding FilterSummaryText}"
                                Foreground="{StaticResource AppProofTextPrimaryBrush}"
                                FontWeight="SemiBold"
@@ -224,10 +212,7 @@
                         <!-- Integrated table action bar: Alles/Niets + Alle pins left, Als Admin + Update selectie + Annuleren right -->
                         <Border x:Name="TableActionBarBorder"
                                 Grid.Row="0"
-                                Background="{StaticResource AppProofHeaderTintBrush}"
-                                BorderBrush="{StaticResource AppProofDividerBrush}"
-                                BorderThickness="0,0,0,1"
-                                Padding="10,8">
+                                Style="{StaticResource AppProofTableActionBarBorderStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="122" />
@@ -290,13 +275,9 @@
                                         </StackPanel>
                                     </Button>
 
-                                    <Border CornerRadius="6"
-                                            Background="{StaticResource AppProofAccentSoftBrush}"
-                                            BorderBrush="{StaticResource AppProofAccentBorderBrush}"
-                                            BorderThickness="1"
-                                            ToolTip="AppProof draait met Administratorrechten">
+                                    <Border ToolTip="AppProof draait met Administratorrechten">
                                         <Border.Style>
-                                            <Style TargetType="Border">
+                                            <Style TargetType="Border" BasedOn="{StaticResource AppProofAdminBadgeStyle}">
                                                 <Setter Property="Visibility" Value="Collapsed" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsAdministrator}" Value="True">
@@ -561,15 +542,9 @@
                                                 </StackPanel>
 
                                                 <!-- 4. Completed badge: Bijgewerkt -->
-                                                <Border CornerRadius="5"
-                                                        Padding="8,3"
-                                                        HorizontalAlignment="Center"
-                                                        VerticalAlignment="Center"
-                                                        Background="#183F4B"
-                                                        BorderBrush="{StaticResource AppProofAccentTealBrush}"
-                                                        BorderThickness="1">
+                                                <Border>
                                                     <Border.Style>
-                                                        <Style TargetType="Border">
+                                                        <Style TargetType="Border" BasedOn="{StaticResource AppProofSuccessBadgeStyle}">
                                                             <Setter Property="Visibility" Value="Collapsed" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding RowVisualState}" Value="{x:Static models:PackageRowVisualState.Succeeded}">
@@ -580,29 +555,18 @@
                                                     </Border.Style>
                                                     <StackPanel Orientation="Horizontal">
                                                         <TextBlock Text="&#xE73E;"
-                                                                   FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                                                   FontSize="11"
-                                                                   Foreground="{StaticResource AppProofAccentTealBrush}"
-                                                                   VerticalAlignment="Center"
-                                                                   Margin="0,0,5,0" />
+                                                                   Style="{StaticResource AppProofStatusBadgeGlyphStyle}"
+                                                                   Foreground="{StaticResource AppProofSuccessBrush}" />
                                                         <TextBlock Text="Bijgewerkt"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
-                                                                   Foreground="{StaticResource AppProofAccentTealBrush}"
-                                                                   VerticalAlignment="Center" />
+                                                                   Style="{StaticResource AppProofStatusBadgeTextStyle}"
+                                                                   Foreground="{StaticResource AppProofSuccessBrush}" />
                                                     </StackPanel>
                                                 </Border>
 
                                                 <!-- 5. Completed with reboot required badge -->
-                                                <Border CornerRadius="5"
-                                                        Padding="8,3"
-                                                        HorizontalAlignment="Center"
-                                                        VerticalAlignment="Center"
-                                                        Background="#3E3319"
-                                                        BorderBrush="#F5B951"
-                                                        BorderThickness="1">
+                                                <Border>
                                                     <Border.Style>
-                                                        <Style TargetType="Border">
+                                                        <Style TargetType="Border" BasedOn="{StaticResource AppProofWarningBadgeStyle}">
                                                             <Setter Property="Visibility" Value="Collapsed" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding RowVisualState}" Value="{x:Static models:PackageRowVisualState.RebootRequired}">
@@ -613,29 +577,18 @@
                                                     </Border.Style>
                                                     <StackPanel Orientation="Horizontal">
                                                         <TextBlock Text="&#xE72C;"
-                                                                   FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                                                   FontSize="11"
-                                                                   Foreground="#F5B951"
-                                                                   VerticalAlignment="Center"
-                                                                   Margin="0,0,5,0" />
+                                                                   Style="{StaticResource AppProofStatusBadgeGlyphStyle}"
+                                                                   Foreground="{StaticResource AppProofWarningBrush}" />
                                                         <TextBlock Text="Herstart nodig"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
-                                                                   Foreground="#F5B951"
-                                                                   VerticalAlignment="Center" />
+                                                                   Style="{StaticResource AppProofStatusBadgeTextStyle}"
+                                                                   Foreground="{StaticResource AppProofWarningBrush}" />
                                                     </StackPanel>
                                                 </Border>
 
                                                 <!-- 6. Failed badge -->
-                                                <Border CornerRadius="5"
-                                                        Padding="8,3"
-                                                        HorizontalAlignment="Center"
-                                                        VerticalAlignment="Center"
-                                                        Background="#44212B"
-                                                        BorderBrush="#FF7B7B"
-                                                        BorderThickness="1">
+                                                <Border>
                                                     <Border.Style>
-                                                        <Style TargetType="Border">
+                                                        <Style TargetType="Border" BasedOn="{StaticResource AppProofDangerBadgeStyle}">
                                                             <Setter Property="Visibility" Value="Collapsed" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding RowVisualState}" Value="{x:Static models:PackageRowVisualState.Failed}">
@@ -646,16 +599,11 @@
                                                     </Border.Style>
                                                     <StackPanel Orientation="Horizontal">
                                                         <TextBlock Text="&#xE783;"
-                                                                   FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                                                   FontSize="11"
-                                                                   Foreground="#FF7B7B"
-                                                                   VerticalAlignment="Center"
-                                                                   Margin="0,0,5,0" />
+                                                                   Style="{StaticResource AppProofStatusBadgeGlyphStyle}"
+                                                                   Foreground="{StaticResource AppProofDangerBrush}" />
                                                         <TextBlock Text="Mislukt"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
-                                                                   Foreground="#FF7B7B"
-                                                                   VerticalAlignment="Center" />
+                                                                   Style="{StaticResource AppProofStatusBadgeTextStyle}"
+                                                                   Foreground="{StaticResource AppProofDangerBrush}" />
                                                     </StackPanel>
                                                 </Border>
                                             </Grid>

@@ -85,28 +85,28 @@ public partial class MainWindow : Window
         var geminiItem = new MenuItem
         {
             Header = "Open in Gemini",
-            Icon = CreateFluentMenuIcon("\uE774", "#22D6CB")
+            Icon = CreateFluentMenuIcon("\uE774", "AppProofAccentTealBrush")
         };
         geminiItem.Click += (_, _) => _viewModel.AskWebAi("Gemini", AiAssistantService.GeminiUrl);
 
         var claudeItem = new MenuItem
         {
             Header = "Open in Claude",
-            Icon = CreateFluentMenuIcon("\uE774", "#22D6CB")
+            Icon = CreateFluentMenuIcon("\uE774", "AppProofAccentTealBrush")
         };
         claudeItem.Click += (_, _) => _viewModel.AskWebAi("Claude", AiAssistantService.ClaudeUrl);
 
         var chatGptItem = new MenuItem
         {
             Header = "Open in ChatGPT",
-            Icon = CreateFluentMenuIcon("\uE774", "#22D6CB")
+            Icon = CreateFluentMenuIcon("\uE774", "AppProofAccentTealBrush")
         };
         chatGptItem.Click += (_, _) => _viewModel.AskWebAi("ChatGPT", AiAssistantService.ChatGptUrl);
 
         var copyPromptItem = new MenuItem
         {
             Header = "Kopieer prompt",
-            Icon = CreateFluentMenuIcon("\uE8C8", "#5BB4FF")
+            Icon = CreateFluentMenuIcon("\uE8C8", "AppProofPrimaryBlueBrush")
         };
         copyPromptItem.Click += (_, _) => _viewModel.CopyAiPrompt();
 
@@ -126,7 +126,7 @@ public partial class MainWindow : Window
                 var cliItem = new MenuItem
                 {
                     Header = capturedTool.MenuLabel,
-                    Icon = CreateFluentMenuIcon("\uE756", "#22D6CB")
+                    Icon = CreateFluentMenuIcon("\uE756", "AppProofAccentTealBrush")
                 };
                 cliItem.Click += (_, _) => _viewModel.AskLocalAiCli(capturedTool);
                 menu.Items.Add(cliItem);
@@ -201,17 +201,18 @@ public partial class MainWindow : Window
             return null;
         }
 
-        return CreateFluentMenuIcon("\uE73E", "#22D6CB");
+        return CreateFluentMenuIcon("\uE73E", "AppProofAccentTealBrush");
     }
 
-    private static TextBlock CreateFluentMenuIcon(string glyph, string colorHex)
+    private static TextBlock CreateFluentMenuIcon(string glyph, string brushResourceKey)
     {
+        var brush = Application.Current?.TryFindResource(brushResourceKey) as Brush ?? Brushes.White;
         return new TextBlock
         {
             Text = glyph,
             FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
             FontSize = 12,
-            Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colorHex)),
+            Foreground = brush,
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center
         };
