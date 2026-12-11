@@ -24,6 +24,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -43,6 +44,8 @@
                     <ColumnDefinition Width="142" />
                     <ColumnDefinition Width="8" />
                     <ColumnDefinition Width="118" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="38" />
                 </Grid.ColumnDefinitions>
 
                 <!-- AppProof icon badge on a subtle frosted highlight so the icon pops sharply -->
@@ -156,6 +159,33 @@
                         <TextBlock Text="Planning" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
+
+                <Button x:Name="SettingsToolbarButton"
+                        Grid.Column="12"
+                        Width="38"
+                        Padding="0"
+                        Style="{StaticResource FixedToolbarButtonStyle}"
+                        Click="SettingsButton_Click"
+                        ToolTip="Instellingen &amp; AppProof-updates">
+                    <Grid Width="34" Height="30">
+                        <TextBlock Text="&#xE713;"
+                                   FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                   FontSize="15"
+                                   Foreground="{StaticResource AppProofAccentTealBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   IsHitTestVisible="False" />
+                        <Ellipse x:Name="SettingsUpdateIndicatorDot"
+                                 Width="7"
+                                 Height="7"
+                                 Margin="0,4,5,0"
+                                 HorizontalAlignment="Right"
+                                 VerticalAlignment="Top"
+                                 Fill="{StaticResource AppProofAccentTealBrush}"
+                                 Visibility="{Binding HasAvailableAppUpdate, Converter={StaticResource BoolToVisibility}}"
+                                 IsHitTestVisible="False" />
+                    </Grid>
+                </Button>
             </Grid>
 
             <!-- Row 1: Filter bar -->
@@ -188,8 +218,94 @@
                 </Border>
             </Grid>
 
-            <!-- Row 2: Main split area (DataGrid card with integrated action bar + GridSplitter + Details panel) -->
-            <Grid Grid.Row="2">
+            <!-- Row 2: Subtle dismissible AppProof self-update banner (Collapsed when up-to-date) -->
+            <Border x:Name="AppUpdateBannerBorder"
+                    Grid.Row="2"
+                    Margin="0,0,0,10"
+                    Padding="12,8"
+                    CornerRadius="8"
+                    Background="{StaticResource AppProofAccentSoftBrush}"
+                    BorderBrush="{StaticResource AppProofAccentBorderBrush}"
+                    BorderThickness="1"
+                    Visibility="{Binding IsAppUpdateBannerVisible, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="138" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="142" />
+                        <ColumnDefinition Width="6" />
+                        <ColumnDefinition Width="28" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0"
+                               Text="&#xE895;"
+                               Style="{StaticResource FluentGlyphTealStyle}"
+                               FontSize="15"
+                               Width="20"
+                               Margin="0,0,10,0" />
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding AppUpdateBannerTitle}"
+                                   Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                   FontWeight="SemiBold"
+                                   FontSize="12.5"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding AppUpdateBannerDetail}"
+                                   Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                   FontSize="11.5"
+                                   TextTrimming="CharacterEllipsis"
+                                   Margin="0,1,0,0" />
+                    </StackPanel>
+
+                    <Button x:Name="BannerOpenReleaseButton"
+                            Grid.Column="3"
+                            Width="138"
+                            Height="30"
+                            Style="{StaticResource FixedToolbarButtonStyle}"
+                            Command="{Binding OpenAppReleaseCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8A7;" Style="{StaticResource FluentGlyphTealStyle}" />
+                            <TextBlock Text="Release bekijken" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="BannerApplyUpdateButton"
+                            Grid.Column="5"
+                            Width="142"
+                            Height="30"
+                            Style="{StaticResource FixedAccentButtonStyle}"
+                            Command="{Binding ApplyAppUpdateCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE896;" Style="{StaticResource FluentGlyphOnAccentStyle}" />
+                            <TextBlock Text="{Binding AppUpdatePrimaryButtonText}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="BannerDismissButton"
+                            Grid.Column="7"
+                            Width="28"
+                            Height="28"
+                            Padding="0"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            FocusVisualStyle="{x:Null}"
+                            ToolTip="Melding verbergen"
+                            Command="{Binding DismissAppUpdateBannerCommand}">
+                        <TextBlock Text="&#xE711;"
+                                   FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                   FontSize="10.5"
+                                   Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Row 3: Main split area (DataGrid card with integrated action bar + GridSplitter + Details panel) -->
+            <Grid Grid.Row="3">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" MinWidth="720" />
                     <ColumnDefinition Width="10" />
@@ -793,8 +909,8 @@
                 </Border>
             </Grid>
 
-            <!-- Row 3: Expandable Live WinGet Log -->
-            <Border Grid.Row="3"
+            <!-- Row 4: Expandable Live WinGet Log -->
+            <Border Grid.Row="4"
                     Margin="0,10,0,8"
                     Background="{StaticResource AppProofSurfaceBrush}"
                     BorderBrush="{StaticResource AppProofBorderBrush}"
@@ -857,8 +973,8 @@
                 </Expander>
             </Border>
 
-            <!-- Row 4: Clean Bottom Status Bar (no Admin button clutter) + Thicker 14px Progress Bar in its familiar spot -->
-            <Grid Grid.Row="4" MinHeight="34">
+            <!-- Row 5: Clean Bottom Status Bar (no Admin button clutter) + Thicker 14px Progress Bar in its familiar spot -->
+            <Grid Grid.Row="5" MinHeight="34">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="380" />
                     <ColumnDefinition Width="16" />

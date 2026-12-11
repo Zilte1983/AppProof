@@ -28,6 +28,7 @@ public partial class MainWindow : Window
         _openBackupOnStartup = openBackupOnStartup;
         DataContext = _viewModel;
         Loaded += MainWindow_Loaded;
+        Closed += MainWindow_Closed;
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -44,6 +45,11 @@ public partial class MainWindow : Window
         {
             await OpenBackupDialogAsync();
         }
+    }
+
+    private void MainWindow_Closed(object? sender, EventArgs e)
+    {
+        _viewModel.CancelBackgroundTasks();
     }
 
     private void PinChoiceButton_Click(object sender, RoutedEventArgs e)
@@ -268,6 +274,23 @@ public partial class MainWindow : Window
             _viewModel.Settings);
 
         var dialog = new ScheduleWindow(vm)
+        {
+            Owner = this
+        };
+
+        dialog.ShowDialog();
+    }
+
+    private void SettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var vm = new SettingsViewModel(
+            _viewModel.SettingsService,
+            _viewModel.Settings,
+            _viewModel.AppUpdateService,
+            _viewModel.AvailableAppUpdate,
+            onAppUpdateFound: _viewModel.ApplyDetectedAppUpdate);
+
+        var dialog = new SettingsWindow(vm)
         {
             Owner = this
         };
