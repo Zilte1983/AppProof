@@ -7,6 +7,7 @@ namespace AppProof.Services;
 public static class ElevationService
 {
     public const string OpenHistoryArgument = "--open-history";
+    public const string OpenBackupArgument = "--open-backup";
 
     public static bool IsRunningAsAdministrator()
     {

@@ -6,6 +6,7 @@ public sealed class HistoryEntry
 {
     public const string ActionUpdate = "Update";
     public const string ActionRollback = "Rollback";
+    public const string ActionRestore = "Herstel";
 
     public DateTimeOffset Timestamp { get; set; } = DateTimeOffset.Now;
     public string Action { get; set; } = ActionUpdate;

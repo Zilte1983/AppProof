@@ -29,6 +29,7 @@ public sealed class ProcessRunner : IProcessRunner
             FileName = fileName,
             UseShellExecute = false,
             CreateNoWindow = true,
+            RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8,
@@ -91,6 +92,16 @@ public sealed class ProcessRunner : IProcessRunner
         };
 
         process.Start();
+        try
+        {
+            // Close stdin immediately so child tools (e.g. WinGet on Windows 10) can never hang waiting for interactive input.
+            process.StandardInput.Close();
+        }
+        catch
+        {
+            // Ignore if the process exited immediately before stdin could be closed.
+        }
+
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
 

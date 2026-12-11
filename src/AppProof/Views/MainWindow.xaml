@@ -40,9 +40,9 @@
                     <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="108" />
                     <ColumnDefinition Width="8" />
-                    <ColumnDefinition Width="114" />
-                    <ColumnDefinition Width="8" />
                     <ColumnDefinition Width="142" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="118" />
                 </Grid.ColumnDefinitions>
 
                 <!-- AppProof icon badge on a subtle frosted highlight so the icon pops sharply -->
@@ -127,27 +127,20 @@
                     </Button>
                 </Grid>
 
-                <Button Grid.Column="6"
+                <Button x:Name="BackupToolbarButton"
+                        Grid.Column="6"
                         Width="108"
                         Style="{StaticResource FixedToolbarButtonStyle}"
-                        Click="AllPinsButton_Click">
+                        Click="BackupButton_Click"
+                        ToolTip="Maak een back-up van je geïnstalleerde apps of herstel een opgeslagen lijst">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE718;" Style="{StaticResource FluentGlyphTealStyle}" />
-                        <TextBlock Text="Alle pins" VerticalAlignment="Center" />
+                        <TextBlock Text="&#xE74E;" Style="{StaticResource FluentGlyphTealStyle}" />
+                        <TextBlock Text="Back-up" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
 
-                <Button Grid.Column="8"
-                        Width="114"
-                        Style="{StaticResource FixedToolbarButtonStyle}"
-                        Click="ScheduleButton_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE787;" Style="{StaticResource FluentGlyphTealStyle}" />
-                        <TextBlock Text="Planning" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-
-                <Button Grid.Column="10"
+                <Button x:Name="HistoryToolbarButton"
+                        Grid.Column="8"
                         Width="142"
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         Click="HistoryButton_Click"
@@ -155,6 +148,18 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE81C;" Style="{StaticResource FluentGlyphTealStyle}" />
                         <TextBlock Text="Geschiedenis" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button x:Name="PlanningToolbarButton"
+                        Grid.Column="10"
+                        Width="118"
+                        Style="{StaticResource FixedToolbarButtonStyle}"
+                        Click="ScheduleButton_Click"
+                        ToolTip="Plan stille updatecontroles en automatische app-lijst back-ups">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE787;" Style="{StaticResource FluentGlyphTealStyle}" />
+                        <TextBlock Text="Planning" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
             </Grid>
@@ -216,26 +221,31 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
-                        <!-- Integrated table action bar: Alles/Niets left, Als Admin + Update selectie + Annuleren right above Status -->
-                        <Border Grid.Row="0"
+                        <!-- Integrated table action bar: Alles/Niets + Alle pins left, Als Admin + Update selectie + Annuleren right -->
+                        <Border x:Name="TableActionBarBorder"
+                                Grid.Row="0"
                                 Background="{StaticResource AppProofHeaderTintBrush}"
                                 BorderBrush="{StaticResource AppProofDividerBrush}"
                                 BorderThickness="0,0,0,1"
                                 Padding="10,8">
                             <Grid>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="142" />
+                                    <ColumnDefinition Width="122" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="108" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="108" />
                                     <ColumnDefinition Width="8" />
                                     <ColumnDefinition Width="184" />
                                     <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="104" />
+                                    <ColumnDefinition Width="116" />
                                 </Grid.ColumnDefinitions>
 
-                                <Button Grid.Column="0"
+                                <Button x:Name="SelectAllTableButton"
+                                        Grid.Column="0"
                                         Width="122"
                                         Height="32"
+                                        HorizontalAlignment="Left"
                                         Style="{StaticResource FixedToolbarButtonStyle}"
                                         Command="{Binding ToggleSelectAllCommand}">
                                     <StackPanel Orientation="Horizontal">
@@ -244,8 +254,22 @@
                                     </StackPanel>
                                 </Button>
 
+                                <Button x:Name="AllPinsTableButton"
+                                        Grid.Column="2"
+                                        Width="108"
+                                        Height="32"
+                                        HorizontalAlignment="Left"
+                                        Style="{StaticResource FixedToolbarButtonStyle}"
+                                        Click="AllPinsButton_Click"
+                                        ToolTip="Bekijk en beheer alle vastgepinde apps">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE718;" Style="{StaticResource FluentGlyphTealStyle}" />
+                                        <TextBlock Text="Alle pins" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
                                 <!-- Als Admin button (when standard user) or subtle Admin badge (when already elevated) -->
-                                <Grid Grid.Column="2" Width="108" Height="32">
+                                <Grid Grid.Column="4" Width="108" Height="32">
                                     <Button Width="108"
                                             Height="32"
                                             Command="{Binding RestartAsAdminCommand}"
@@ -293,7 +317,8 @@
                                     </Border>
                                 </Grid>
 
-                                <Button Grid.Column="4"
+                                <Button x:Name="UpdateSelectedTableButton"
+                                        Grid.Column="6"
                                         Width="184"
                                         Height="32"
                                         Style="{StaticResource FixedAccentButtonStyle}"
@@ -304,9 +329,11 @@
                                     </StackPanel>
                                 </Button>
 
-                                <Button Grid.Column="6"
-                                        Width="104"
+                                <Button x:Name="CancelUpdateTableButton"
+                                        Grid.Column="8"
+                                        Width="116"
                                         Height="32"
+                                        HorizontalAlignment="Right"
                                         Style="{StaticResource FixedToolbarButtonStyle}"
                                         Command="{Binding CancelUpdateCommand}">
                                     <StackPanel Orientation="Horizontal">

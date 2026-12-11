@@ -25,6 +25,13 @@ public sealed class CleanupService
             allOk = false;
         }
 
+        var backupTaskResult = await _taskSchedulerService.DeleteBackupScheduleAsync(cancellationToken).ConfigureAwait(false);
+        if (!backupTaskResult.Succeeded)
+        {
+            allOk = false;
+            messages.Add(backupTaskResult.Message);
+        }
+
         NotificationService.UninstallToastRegistration();
         messages.Add("Windows-meldingsregistratie opgeruimd.");
 

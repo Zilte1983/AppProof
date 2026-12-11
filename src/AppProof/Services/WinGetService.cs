@@ -25,6 +25,7 @@ public sealed class WinGetService
 {
     private const int ExitCodeSuccess = 0;
     private const int ExitCodeRebootRequired = 3010;
+    private static readonly TimeSpan ExportIdResolutionTimeout = TimeSpan.FromSeconds(45);
 
     private readonly IProcessRunner _processRunner;
     private readonly ConcurrentDictionary<string, PackageDetails> _detailsCache = new(StringComparer.OrdinalIgnoreCase);
@@ -39,26 +40,29 @@ public sealed class WinGetService
         Action<string>? onLog = null,
         CancellationToken cancellationToken = default)
     {
-        onLog?.Invoke("> winget upgrade --include-pinned --accept-source-agreements");
-        var upgradeTask = _processRunner.RunAsync(
+        // Run winget upgrade FIRST (with --accept-source-agreements and --disable-interactivity)
+        // before winget pin list so Windows 10 first-run source agreements or SQLite source cache
+        // refreshes can never cause pin list to hang in parallel.
+        string[] upgradeArgs = ["upgrade", "--include-pinned", "--accept-source-agreements", "--disable-interactivity"];
+        onLog?.Invoke($"> winget {FormatCommandForLog(upgradeArgs)}");
+        var upgradeResult = await _processRunner.RunAsync(
             "winget",
-            ["upgrade", "--include-pinned", "--accept-source-agreements"],
+            upgradeArgs,
             onOutputLine: onLog,
             killOnCancel: true,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        onLog?.Invoke("> winget pin list");
-        var pinTask = _processRunner.RunAsync(
+        string[] pinArgs = ["pin", "list", "--disable-interactivity"];
+        onLog?.Invoke($"> winget {FormatCommandForLog(pinArgs)}");
+        var pinResult = await _processRunner.RunAsync(
             "winget",
-            ["pin", "list"],
+            pinArgs,
             onOutputLine: onLog,
             killOnCancel: true,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        await Task.WhenAll(upgradeTask, pinTask).ConfigureAwait(false);
-
-        var updates = WinGetOutputParser.ParseUpgradeOutput(upgradeTask.Result.StandardOutput);
-        var pins = WinGetOutputParser.ParsePinListOutput(pinTask.Result.StandardOutput);
+        var updates = WinGetOutputParser.ParseUpgradeOutput(upgradeResult.StandardOutput);
+        var pins = WinGetOutputParser.ParsePinListOutput(pinResult.StandardOutput);
 
         var needsExportResolution = updates.Any(u => WinGetOutputParser.IsTruncatedId(u.Id))
             || pins.Any(p => WinGetOutputParser.IsTruncatedId(p.Id));
@@ -95,10 +99,11 @@ public sealed class WinGetService
         Action<string>? onLog = null,
         CancellationToken cancellationToken = default)
     {
-        onLog?.Invoke("> winget pin list");
+        string[] pinArgs = ["pin", "list", "--disable-interactivity"];
+        onLog?.Invoke($"> winget {FormatCommandForLog(pinArgs)}");
         var result = await _processRunner.RunAsync(
             "winget",
-            ["pin", "list"],
+            pinArgs,
             onOutputLine: onLog,
             killOnCancel: true,
             cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -190,7 +195,8 @@ public sealed class WinGetService
             "--id", packageId,
             "--version", version,
             "--exact",
-            "--accept-source-agreements"
+            "--accept-source-agreements",
+            "--disable-interactivity"
         ];
 
         onLog?.Invoke($"> winget {FormatCommandForLog(args)}");
@@ -221,7 +227,8 @@ public sealed class WinGetService
             "--id", packageId,
             "--exact",
             "--versions",
-            "--accept-source-agreements"
+            "--accept-source-agreements",
+            "--disable-interactivity"
         ];
 
         onLog?.Invoke($"> winget {FormatCommandForLog(args)}");
@@ -284,6 +291,7 @@ public sealed class WinGetService
             "--id", packageId,
             "--exact",
             "--silent",
+            "--disable-interactivity",
             "--accept-source-agreements"
         ];
 
@@ -322,6 +330,7 @@ public sealed class WinGetService
             "--exact",
             "--version", targetVersion,
             "--silent",
+            "--disable-interactivity",
             "--accept-package-agreements",
             "--accept-source-agreements"
         ];
@@ -430,9 +439,12 @@ public sealed class WinGetService
         CancellationToken cancellationToken)
     {
         var tempFile = Path.Combine(Path.GetTempPath(), $"appproof-export-{Guid.NewGuid():N}.json");
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(ExportIdResolutionTimeout);
+
         try
         {
-            string[] args = ["export", "-o", tempFile, "--accept-source-agreements"];
+            string[] args = ["export", "-o", tempFile, "--accept-source-agreements", "--disable-interactivity"];
             onLog?.Invoke("> winget export (afgebroken Pakket-ID's aanvullen)");
 
             await _processRunner.RunAsync(
@@ -440,15 +452,20 @@ public sealed class WinGetService
                 args,
                 onOutputLine: null,
                 killOnCancel: true,
-                cancellationToken: cancellationToken).ConfigureAwait(false);
+                cancellationToken: timeoutCts.Token).ConfigureAwait(false);
 
             if (!File.Exists(tempFile))
             {
                 return [];
             }
 
-            var json = await File.ReadAllTextAsync(tempFile, cancellationToken).ConfigureAwait(false);
+            var json = await File.ReadAllTextAsync(tempFile, timeoutCts.Token).ConfigureAwait(false);
             return WinGetOutputParser.ParseExportPackageIds(json);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            onLog?.Invoke("Waarschuwing: aanvullen van afgebroken ID's duurde te lang en is overgeslagen.");
+            return [];
         }
         catch (OperationCanceledException)
         {

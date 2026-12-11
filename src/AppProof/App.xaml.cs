@@ -11,6 +11,7 @@ public partial class App : Application
 {
     public const string CleanupArgument = "--cleanup";
     public const string CleanupKeepDataArgument = "--cleanup-keep-data";
+    public const string AutoBackupArgument = TaskSchedulerService.AutoBackupArgument;
 
     private MainWindow? _mainWindow;
     private MainViewModel? _mainViewModel;
@@ -44,9 +45,11 @@ public partial class App : Application
         }
 
         var args = e.Args ?? [];
-        var isCheckOnly = args.Any(a => string.Equals(a, "--check-only", StringComparison.OrdinalIgnoreCase));
+        var isCheckOnly = args.Any(a => string.Equals(a, TaskSchedulerService.CheckOnlyArgument, StringComparison.OrdinalIgnoreCase));
+        var isAutoBackup = args.Any(a => string.Equals(a, AutoBackupArgument, StringComparison.OrdinalIgnoreCase));
         var isCleanup = TryGetCleanupMode(args, out var deleteSettingsOnCleanup);
         var openHistoryOnStartup = args.Any(a => string.Equals(a, ElevationService.OpenHistoryArgument, StringComparison.OrdinalIgnoreCase));
+        var openBackupOnStartup = args.Any(a => string.Equals(a, ElevationService.OpenBackupArgument, StringComparison.OrdinalIgnoreCase));
         var isToastActivated = ToastNotificationManagerCompat.WasCurrentProcessToastActivated()
             || args.Any(a => string.Equals(a, "-ToastActivated", StringComparison.OrdinalIgnoreCase));
 
@@ -56,6 +59,7 @@ public partial class App : Application
         var winGetService = new WinGetService();
         var historyService = new HistoryService(settingsService.AppDataDirectory);
         var aiAssistantService = new AiAssistantService();
+        var backupService = new BackupService();
 
         if (isCleanup)
         {
@@ -63,6 +67,21 @@ public partial class App : Application
             try
             {
                 await cleanupService.CleanupAsync(deleteSettings: deleteSettingsOnCleanup);
+            }
+            finally
+            {
+                Shutdown(0);
+            }
+
+            return;
+        }
+
+        if (isAutoBackup)
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            try
+            {
+                await RunAutomaticBackupAsync(backupService, settingsService);
             }
             finally
             {
@@ -95,11 +114,13 @@ public partial class App : Application
             taskSchedulerService,
             cleanupService,
             historyService,
-            aiAssistantService);
+            aiAssistantService,
+            backupService);
         _mainWindow = new MainWindow(
             _mainViewModel,
             openedFromToast: isToastActivated,
-            openHistoryOnStartup: openHistoryOnStartup);
+            openHistoryOnStartup: openHistoryOnStartup,
+            openBackupOnStartup: openBackupOnStartup);
         MainWindow = _mainWindow;
         _mainWindow.Show();
     }
@@ -133,6 +154,27 @@ public partial class App : Application
                 _mainViewModel.LoadSnapshot(snapshot);
             }
         });
+    }
+
+    private static async Task RunAutomaticBackupAsync(BackupService backupService, SettingsService settingsService)
+    {
+        try
+        {
+            var settings = settingsService.LoadSettings();
+            if (string.IsNullOrWhiteSpace(settings.AutoBackupFolder))
+            {
+                return;
+            }
+
+            await backupService.RunAutoBackupToFolderAsync(
+                settings.AutoBackupFolder,
+                includeVersions: settings.AutoBackupIncludeVersions,
+                hideSystemComponents: settings.AutoBackupHideSystemComponents).ConfigureAwait(false);
+        }
+        catch
+        {
+            // Scheduled background backups fail silently without popping error dialogs.
+        }
     }
 
     private static async Task RunBackgroundCheckAsync(WinGetService winGetService, SettingsService settingsService)

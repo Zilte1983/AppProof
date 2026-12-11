@@ -19,6 +19,7 @@ public sealed class MainViewModel : ViewModelBase
     private readonly CleanupService _cleanupService;
     private readonly HistoryService _historyService;
     private readonly AiAssistantService _aiAssistantService;
+    private readonly BackupService _backupService;
     private readonly AppSettings _settings;
     private readonly StringBuilder _logBuilder = new();
     private readonly object _logLock = new();
@@ -54,7 +55,8 @@ public sealed class MainViewModel : ViewModelBase
         TaskSchedulerService taskSchedulerService,
         CleanupService cleanupService,
         HistoryService? historyService = null,
-        AiAssistantService? aiAssistantService = null)
+        AiAssistantService? aiAssistantService = null,
+        BackupService? backupService = null)
     {
         _winGetService = winGetService;
         _settingsService = settingsService;
@@ -62,6 +64,7 @@ public sealed class MainViewModel : ViewModelBase
         _cleanupService = cleanupService;
         _historyService = historyService ?? new HistoryService(settingsService.AppDataDirectory);
         _aiAssistantService = aiAssistantService ?? new AiAssistantService();
+        _backupService = backupService ?? new BackupService();
 
         _settings = _settingsService.LoadSettings();
         _hideBetaVersions = _settings.HideBetaVersions;
@@ -102,6 +105,7 @@ public sealed class MainViewModel : ViewModelBase
     public CleanupService CleanupService => _cleanupService;
     public HistoryService HistoryService => _historyService;
     public AiAssistantService AiAssistantService => _aiAssistantService;
+    public BackupService BackupService => _backupService;
 
     public bool IsAdministrator => ElevationService.IsRunningAsAdministrator();
     public bool IsNotAdministrator => !IsAdministrator;

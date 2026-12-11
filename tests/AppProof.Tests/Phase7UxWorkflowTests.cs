@@ -54,6 +54,25 @@ internal static class WpfTestHost
         }
     }
 
+    public static Task RunAsync(Func<Task> action)
+    {
+        EnsureStarted();
+        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _dispatcher!.BeginInvoke(new Func<Task>(async () =>
+        {
+            try
+            {
+                await action();
+                tcs.SetResult();
+            }
+            catch (Exception ex)
+            {
+                tcs.SetException(ex);
+            }
+        }));
+        return tcs.Task;
+    }
+
     private static void EnsureStarted()
     {
         if (_dispatcher is not null)
