@@ -28,6 +28,7 @@ public partial class BackupWindow : Window
     public BackupWindow(BackupViewModel viewModel, bool autoScanOnLoad = true, string? defaultBackupFolder = null)
     {
         InitializeComponent();
+        ThemeService.Instance.AttachWindow(this);
         _viewModel = viewModel;
         _autoScanOnLoad = autoScanOnLoad;
         _defaultBackupFolder = defaultBackupFolder;
@@ -55,8 +56,8 @@ public partial class BackupWindow : Window
 
         var dialog = new SaveFileDialog
         {
-            Title = "AppProof back-up opslaan",
-            Filter = "AppProof / WinGet back-up (*.json)|*.json",
+            Title = Loc.Get("Backup_SaveDialogTitle"),
+            Filter = Loc.Get("Backup_SaveDialogFilter"),
             DefaultExt = ".json",
             FileName = $"appproof-backup-{DateTime.Now:yyyy-MM-dd}.json",
             AddExtension = true
@@ -77,8 +78,8 @@ public partial class BackupWindow : Window
         {
             MessageBox.Show(
                 this,
-                $"Het opslaan van de back-up is mislukt:\n{ex.Message}",
-                "Back-up opslaan mislukt",
+                Loc.Format("Backup_SaveFailedBody", ex.Message),
+                Loc.Get("Backup_SaveFailedTitle"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
@@ -93,8 +94,8 @@ public partial class BackupWindow : Window
 
         var dialog = new OpenFileDialog
         {
-            Title = "AppProof of WinGet back-up laden",
-            Filter = "AppProof / WinGet back-up (*.json)|*.json|Alle bestanden (*.*)|*.*",
+            Title = Loc.Get("Backup_LoadDialogTitle"),
+            Filter = Loc.Get("Backup_LoadDialogFilter"),
             CheckFileExists = true
         };
 
@@ -113,8 +114,8 @@ public partial class BackupWindow : Window
         {
             MessageBox.Show(
                 this,
-                $"Het laden van het back-upbestand is mislukt:\n{ex.Message}",
-                "Back-up laden mislukt",
+                Loc.Format("Backup_LoadFailedBody", ex.Message),
+                Loc.Get("Backup_LoadFailedTitle"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
@@ -129,13 +130,16 @@ public partial class BackupWindow : Window
 
         var count = _viewModel.SelectedWinGetCount;
         var versionNote = _viewModel.IncludeVersions
-            ? "Waar beschikbaar worden de opgeslagen exacte versies gebruikt."
-            : "Van elke app wordt de nieuwste beschikbare versie geïnstalleerd.";
+            ? Loc.Get("Backup_RestoreConfirmVersionExact")
+            : Loc.Get("Backup_RestoreConfirmVersionLatest");
+        var appNoun = count == 1
+            ? Loc.Get("Backup_RestoreConfirmAppSingular")
+            : Loc.Get("Backup_RestoreConfirmAppPlural");
 
         var result = MessageBox.Show(
             this,
-            $"Weet je zeker dat je {count} aangevinkte {(count == 1 ? "app" : "apps")} wilt installeren via WinGet?\n\n{versionNote}\nApps die al aanwezig zijn worden veilig overgeslagen.",
-            "Apps installeren bevestigen",
+            Loc.Format("Backup_RestoreConfirmBody", count, appNoun, versionNote),
+            Loc.Get("Backup_RestoreConfirmTitle"),
             MessageBoxButton.YesNo,
             MessageBoxImage.Question,
             MessageBoxResult.Yes);
@@ -157,8 +161,8 @@ public partial class BackupWindow : Window
 
         var dialog = new SaveFileDialog
         {
-            Title = "Handmatige checklist opslaan",
-            Filter = "Tekstbestand (*.txt)|*.txt",
+            Title = Loc.Get("Backup_ChecklistSaveDialogTitle"),
+            Filter = Loc.Get("Backup_ChecklistSaveDialogFilter"),
             DefaultExt = ".txt",
             FileName = $"appproof-handmatig-{DateTime.Now:yyyy-MM-dd}.txt",
             AddExtension = true
@@ -179,8 +183,8 @@ public partial class BackupWindow : Window
         {
             MessageBox.Show(
                 this,
-                $"Het opslaan van de checklist is mislukt:\n{ex.Message}",
-                "Checklist opslaan mislukt",
+                Loc.Format("Backup_ChecklistSaveFailedBody", ex.Message),
+                Loc.Get("Backup_ChecklistSaveFailedTitle"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }

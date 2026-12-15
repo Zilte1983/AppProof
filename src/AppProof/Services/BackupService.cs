@@ -288,7 +288,7 @@ public sealed partial class BackupService
                         Version = version,
                         IsSystemComponent = isSystem,
                         IsSelected = !isSystem,
-                        Status = "Gereed"
+                        Status = Loc.Get("Backup_ItemReady")
                     });
                 }
             }
@@ -299,7 +299,7 @@ public sealed partial class BackupService
             foreach (var entry in manualEl.EnumerateArray())
             {
                 string? name = null;
-                var reason = "Niet beschikbaar in WinGet";
+                var reason = Loc.Get("Backup_ReasonNotInWinGet");
 
                 if (entry.ValueKind == JsonValueKind.String)
                 {
@@ -373,7 +373,7 @@ public sealed partial class BackupService
             entries.Add(new ManualAppEntry
             {
                 Name = appName,
-                Reason = "Niet beschikbaar in WinGet",
+                Reason = Loc.Get("Backup_ReasonNotInWinGet"),
                 IsSystemOrDriverNoise = IsLikelyDriverOrSystemNoise(appName)
             });
         }
@@ -639,13 +639,13 @@ public sealed partial class BackupService
             .ToList();
 
         var sb = new StringBuilder();
-        sb.AppendLine($"AppProof — Handmatige installatie-checklist ({createdAt.ToLocalTime():dd-MM-yyyy HH:mm})");
-        sb.AppendLine("Deze apps konden niet automatisch via WinGet worden geëxporteerd:");
+        sb.AppendLine(Loc.Format("Backup_ChecklistDocTitle", createdAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm", Loc.CurrentCulture)));
+        sb.AppendLine(Loc.Get("Backup_ChecklistDocSubtitle"));
         sb.AppendLine();
 
         if (items.Count == 0)
         {
-            sb.AppendLine("(Geen handmatige apps gevonden.)");
+            sb.AppendLine(Loc.Get("Backup_ChecklistDocEmpty"));
         }
         else
         {
@@ -697,12 +697,12 @@ public sealed partial class BackupService
 
         if (result.ExitCode == ExitCodeSuccess)
         {
-            return new BackupInstallOutcome(0, "Geïnstalleerd", Succeeded: true, AlreadyInstalled: false, RequiresReboot: false);
+            return new BackupInstallOutcome(0, Loc.Get("Backup_BadgeInstalled"), Succeeded: true, AlreadyInstalled: false, RequiresReboot: false);
         }
 
         if (result.ExitCode == ExitCodeRebootRequired)
         {
-            return new BackupInstallOutcome(ExitCodeRebootRequired, "Herstart nodig", Succeeded: true, AlreadyInstalled: false, RequiresReboot: true);
+            return new BackupInstallOutcome(ExitCodeRebootRequired, Loc.Get("Status_RebootNeededBadge"), Succeeded: true, AlreadyInstalled: false, RequiresReboot: true);
         }
 
         var combined = string.Join(Environment.NewLine, result.StandardOutput, result.StandardError);
@@ -711,11 +711,11 @@ public sealed partial class BackupService
             || combined.Contains("already installed", StringComparison.OrdinalIgnoreCase)
             || combined.Contains("al geïnstalleerd", StringComparison.OrdinalIgnoreCase))
         {
-            return new BackupInstallOutcome(result.ExitCode, "Al aanwezig", Succeeded: true, AlreadyInstalled: true, RequiresReboot: false);
+            return new BackupInstallOutcome(result.ExitCode, Loc.Get("Backup_BadgeAlreadyInstalled"), Succeeded: true, AlreadyInstalled: true, RequiresReboot: false);
         }
 
         var errorSummary = WinGetOutputParser.ExtractErrorSummary(result.StandardOutput, result.StandardError, result.ExitCode);
-        return new BackupInstallOutcome(result.ExitCode, $"Mislukt ({result.ExitCode})", Succeeded: false, AlreadyInstalled: false, RequiresReboot: false, ErrorSummary: errorSummary);
+        return new BackupInstallOutcome(result.ExitCode, Loc.Format("Status_FailedParen", result.ExitCode), Succeeded: false, AlreadyInstalled: false, RequiresReboot: false, ErrorSummary: errorSummary);
     }
 
     private static bool IsVersionOrArchSegment(string segment)

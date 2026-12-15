@@ -26,12 +26,12 @@ public static class ClipboardHelper
             }
             catch (Exception ex)
             {
-                errorMessage = $"Het klembord is momenteel vergrendeld of niet beschikbaar ({ex.Message}).";
+                errorMessage = Loc.Format("Clipboard_Locked", ex.Message);
                 return false;
             }
         }
 
-        errorMessage = "Het klembord is vergrendeld door een ander programma. Probeer het opnieuw.";
+        errorMessage = Loc.Get("Clipboard_Busy");
         return false;
     }
 }

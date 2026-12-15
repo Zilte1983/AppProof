@@ -32,7 +32,7 @@ public class Phase8SelfUpdateTests
         }
     }
 
-    private sealed class DummyProcessRunner(Func<string, IReadOnlyList<string>, ProcessResult>? handler = null) : IProcessRunner
+    internal sealed class DummyProcessRunner(Func<string, IReadOnlyList<string>, ProcessResult>? handler = null) : IProcessRunner
     {
         public Task<ProcessResult> RunAsync(
             string fileName,
@@ -64,7 +64,7 @@ public class Phase8SelfUpdateTests
         }
     }
 
-    private static string BuildSampleReleaseJson(
+    internal static string BuildSampleReleaseJson(
         string tag = "v1.1.0",
         bool draft = false,
         bool prerelease = false,
@@ -930,7 +930,7 @@ public class Phase8SelfUpdateTests
         });
     }
 
-    private static T CreateOffscreenWindow<T>(T window) where T : Window
+    internal static T CreateOffscreenWindow<T>(T window) where T : Window
     {
         window.WindowStartupLocation = WindowStartupLocation.Manual;
         window.Left = -20000;
@@ -941,7 +941,7 @@ public class Phase8SelfUpdateTests
         return window;
     }
 
-    private static List<string> AuditWindowTextFit(Window window, string context)
+    internal static List<string> AuditWindowTextFit(Window window, string context)
     {
         var failures = new List<string>();
         window.UpdateLayout();
@@ -1086,7 +1086,7 @@ public class Phase8SelfUpdateTests
         return string.Join(" ", parts);
     }
 
-    private static IEnumerable<T> FindVisualDescendants<T>(DependencyObject root) where T : DependencyObject
+    internal static IEnumerable<T> FindVisualDescendants<T>(DependencyObject root) where T : DependencyObject
     {
         var count = VisualTreeHelper.GetChildrenCount(root);
         for (var i = 0; i < count; i++)

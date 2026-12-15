@@ -1,6 +1,14 @@
 using System.Text.Json.Serialization;
+using AppProof.Services;
 
 namespace AppProof.Models;
+
+public enum HistoryStatusKind
+{
+    Succeeded,
+    RebootRequired,
+    Failed
+}
 
 public sealed class HistoryEntry
 {
@@ -23,9 +31,26 @@ public sealed class HistoryEntry
     public string TimestampDisplay => Timestamp.ToLocalTime().ToString("dd-MM-yyyy HH:mm");
 
     [JsonIgnore]
-    public string StatusDisplay => Success
-        ? (RebootRequired ? "Herstart vereist" : "Geslaagd")
-        : "Mislukt";
+    public HistoryStatusKind StatusKind => Success
+        ? (RebootRequired ? HistoryStatusKind.RebootRequired : HistoryStatusKind.Succeeded)
+        : HistoryStatusKind.Failed;
+
+    [JsonIgnore]
+    public string ActionDisplay => Action switch
+    {
+        ActionUpdate => Loc.Get("History_ActionUpdate"),
+        ActionRollback => Loc.Get("History_ActionRollback"),
+        ActionRestore or "Restore" => Loc.Get("History_ActionRestore"),
+        _ => Action
+    };
+
+    [JsonIgnore]
+    public string StatusDisplay => StatusKind switch
+    {
+        HistoryStatusKind.Succeeded => Loc.Get("History_StatusSucceeded"),
+        HistoryStatusKind.RebootRequired => Loc.Get("History_StatusRebootRequired"),
+        _ => Loc.Get("History_StatusFailed")
+    };
 
     [JsonIgnore]
     public string StatusTooltip
@@ -35,13 +60,13 @@ public sealed class HistoryEntry
             if (Success)
             {
                 return RebootRequired
-                    ? $"Voltooid met exitcode {ExitCode}. Herstart Windows later om de wijziging af te ronden."
-                    : $"Succesvol voltooid (exitcode {ExitCode}).";
+                    ? Loc.Format("History_TooltipReboot", ExitCode)
+                    : Loc.Format("History_TooltipSucceeded", ExitCode);
             }
 
             return string.IsNullOrWhiteSpace(ErrorSummary)
-                ? $"Mislukt (exitcode {ExitCode})."
-                : $"{ErrorSummary} (exitcode {ExitCode})";
+                ? Loc.Format("History_TooltipFailedNoError", ExitCode)
+                : Loc.Format("History_TooltipFailedWithError", ErrorSummary, ExitCode);
         }
     }
 

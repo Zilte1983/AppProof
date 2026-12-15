@@ -1,24 +1,25 @@
 <Window x:Class="AppProof.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:helpers="clr-namespace:AppProof.Helpers"
         xmlns:models="clr-namespace:AppProof.Models"
-        Title="AppProof"
+        Title="{helpers:Tr Main_WindowTitle}"
         Width="1360"
         Height="780"
         MinWidth="1180"
         MinHeight="620"
-        Background="{StaticResource AppProofWindowBackgroundBrush}"
-        Foreground="{StaticResource AppProofTextPrimaryBrush}"
+        Background="{DynamicResource AppProofWindowChromeBackgroundBrush}"
+        Foreground="{DynamicResource AppProofTextPrimaryBrush}"
         WindowStartupLocation="CenterScreen"
         Icon="pack://application:,,,/AppProof;component/Assets/app.ico">
-    <Grid Background="{StaticResource AppProofWindowBackgroundBrush}">
+    <Grid Background="{DynamicResource AppProofWindowBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="3" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <!-- Brand gradient accent bar matching the AppProof icon -->
-        <Border Grid.Row="0" Background="{StaticResource AppProofGradientBrush}" />
+        <Border Grid.Row="0" Background="{DynamicResource AppProofGradientBrush}" />
 
         <Grid Grid.Row="1" Margin="14,12,14,14">
             <Grid.RowDefinitions>
@@ -53,12 +54,12 @@
                         Width="36"
                         Height="36"
                         CornerRadius="8"
-                        Background="{StaticResource AppProofIconBadgeBgBrush}"
-                        BorderBrush="{StaticResource AppProofAccentBorderBrush}"
+                        Background="{DynamicResource AppProofIconBadgeBgBrush}"
+                        BorderBrush="{DynamicResource AppProofAccentBorderBrush}"
                         BorderThickness="1"
                         HorizontalAlignment="Left"
                         VerticalAlignment="Center"
-                        ToolTip="AppProof">
+                        ToolTip="{helpers:Tr Common_AppName}">
                     <Image Source="pack://application:,,,/AppProof;component/Assets/app-icon.png"
                            Width="28"
                            Height="28"
@@ -71,7 +72,7 @@
                         Command="{Binding ScanCommand}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE72C;" Style="{StaticResource FluentGlyphStyle}" />
-                        <TextBlock Text="Scannen" VerticalAlignment="Center" />
+                        <TextBlock Text="{helpers:Tr Main_Scan}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
 
@@ -79,19 +80,19 @@
                 <Grid Grid.Column="4" VerticalAlignment="Center">
                     <TextBox Style="{StaticResource AppProofSearchTextBoxStyle}"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                             ToolTip="Zoek op appnaam of pakket-ID" />
+                             ToolTip="{helpers:Tr Main_SearchTooltip}" />
                     <TextBlock Text="&#xE721;"
                                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                FontSize="13"
-                               Foreground="{StaticResource AppProofAccentTealBrush}"
+                               Foreground="{DynamicResource AppProofAccentTealBrush}"
                                Margin="10,0,0,0"
                                HorizontalAlignment="Left"
                                VerticalAlignment="Center"
                                IsHitTestVisible="False" />
-                    <TextBlock Text="Zoek op naam of pakket-ID..."
+                    <TextBlock Text="{helpers:Tr Main_SearchPlaceholder}"
                                Margin="32,0,32,0"
                                VerticalAlignment="Center"
-                               Foreground="{StaticResource AppProofTextMutedBrush}"
+                               Foreground="{DynamicResource AppProofTextMutedBrush}"
                                IsHitTestVisible="False">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -113,12 +114,12 @@
                             Background="Transparent"
                             BorderThickness="0"
                             FocusVisualStyle="{x:Null}"
-                            ToolTip="Zoekveld wissen"
+                            ToolTip="{helpers:Tr Common_ClearSearchTooltip}"
                             Command="{Binding ClearSearchCommand}">
                         <TextBlock Text="&#xE711;"
                                    FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                    FontSize="10"
-                                   Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                   Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                    VerticalAlignment="Center"
                                    HorizontalAlignment="Center" />
                     </Button>
@@ -129,10 +130,10 @@
                         Width="108"
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         Click="BackupButton_Click"
-                        ToolTip="Maak een back-up van je geïnstalleerde apps of herstel een opgeslagen lijst">
+                        ToolTip="{helpers:Tr Main_BackupTooltip}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE74E;" Style="{StaticResource FluentGlyphTealStyle}" />
-                        <TextBlock Text="Back-up" VerticalAlignment="Center" />
+                        <TextBlock Text="{helpers:Tr Main_Backup}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
 
@@ -141,10 +142,10 @@
                         Width="142"
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         Click="HistoryButton_Click"
-                        ToolTip="Bekijk updategeschiedenis en zet eerdere versies veilig terug">
+                        ToolTip="{helpers:Tr Main_HistoryTooltip}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE81C;" Style="{StaticResource FluentGlyphTealStyle}" />
-                        <TextBlock Text="Geschiedenis" VerticalAlignment="Center" />
+                        <TextBlock Text="{helpers:Tr Main_History}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
 
@@ -153,10 +154,10 @@
                         Width="118"
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         Click="ScheduleButton_Click"
-                        ToolTip="Plan stille updatecontroles en automatische app-lijst back-ups">
+                        ToolTip="{helpers:Tr Main_ScheduleTooltip}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE787;" Style="{StaticResource FluentGlyphTealStyle}" />
-                        <TextBlock Text="Planning" VerticalAlignment="Center" />
+                        <TextBlock Text="{helpers:Tr Main_Schedule}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
 
@@ -166,12 +167,12 @@
                         Padding="0"
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         Click="SettingsButton_Click"
-                        ToolTip="Instellingen &amp; AppProof-updates">
+                        ToolTip="{helpers:Tr Main_SettingsTooltip}">
                     <Grid Width="34" Height="30">
                         <TextBlock Text="&#xE713;"
                                    FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                    FontSize="15"
-                                   Foreground="{StaticResource AppProofAccentTealBrush}"
+                                   Foreground="{DynamicResource AppProofAccentTealBrush}"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center"
                                    IsHitTestVisible="False" />
@@ -181,7 +182,7 @@
                                  Margin="0,4,5,0"
                                  HorizontalAlignment="Right"
                                  VerticalAlignment="Top"
-                                 Fill="{StaticResource AppProofAccentTealBrush}"
+                                 Fill="{DynamicResource AppProofAccentTealBrush}"
                                  Visibility="{Binding HasAvailableAppUpdate, Converter={StaticResource BoolToVisibility}}"
                                  IsHitTestVisible="False" />
                     </Grid>
@@ -199,20 +200,20 @@
                 </Grid.ColumnDefinitions>
 
                 <CheckBox Grid.Column="0"
-                          Content="Verberg bèta-/testversies"
-                          Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                          Content="{helpers:Tr Main_HideBeta}"
+                          Foreground="{DynamicResource AppProofTextPrimaryBrush}"
                           IsChecked="{Binding HideBetaVersions}"
                           VerticalAlignment="Center" />
 
                 <CheckBox Grid.Column="2"
-                          Content="Toon vastgepinde apps"
-                          Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                          Content="{helpers:Tr Main_ShowPinned}"
+                          Foreground="{DynamicResource AppProofTextPrimaryBrush}"
                           IsChecked="{Binding ShowPinnedApps}"
                           VerticalAlignment="Center" />
 
                 <Border Grid.Column="4" Style="{StaticResource AppProofFilterPillStyle}">
                     <TextBlock Text="{Binding FilterSummaryText}"
-                               Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                               Foreground="{DynamicResource AppProofTextPrimaryBrush}"
                                FontWeight="SemiBold"
                                FontSize="12" />
                 </Border>
@@ -224,8 +225,8 @@
                     Margin="0,0,0,10"
                     Padding="12,8"
                     CornerRadius="8"
-                    Background="{StaticResource AppProofAccentSoftBrush}"
-                    BorderBrush="{StaticResource AppProofAccentBorderBrush}"
+                    Background="{DynamicResource AppProofAccentSoftBrush}"
+                    BorderBrush="{DynamicResource AppProofAccentBorderBrush}"
                     BorderThickness="1"
                     Visibility="{Binding IsAppUpdateBannerVisible, Converter={StaticResource BoolToVisibility}}">
                 <Grid>
@@ -249,12 +250,12 @@
 
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock Text="{Binding AppUpdateBannerTitle}"
-                                   Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                   Foreground="{DynamicResource AppProofTextPrimaryBrush}"
                                    FontWeight="SemiBold"
                                    FontSize="12.5"
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding AppUpdateBannerDetail}"
-                                   Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                   Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                    FontSize="11.5"
                                    TextTrimming="CharacterEllipsis"
                                    Margin="0,1,0,0" />
@@ -268,7 +269,7 @@
                             Command="{Binding OpenAppReleaseCommand}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE8A7;" Style="{StaticResource FluentGlyphTealStyle}" />
-                            <TextBlock Text="Release bekijken" VerticalAlignment="Center" />
+                            <TextBlock Text="{helpers:Tr Settings_ViewReleaseButton}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
 
@@ -292,12 +293,12 @@
                             Background="Transparent"
                             BorderThickness="0"
                             FocusVisualStyle="{x:Null}"
-                            ToolTip="Melding verbergen"
+                            ToolTip="{helpers:Tr AppUpdate_DismissTooltip}"
                             Command="{Binding DismissAppUpdateBannerCommand}">
                         <TextBlock Text="&#xE711;"
                                    FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                    FontSize="10.5"
-                                   Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                   Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center" />
                     </Button>
@@ -314,9 +315,9 @@
 
                 <!-- Left: Updates DataGrid card with dedicated table action bar -->
                 <Border Grid.Column="0"
-                        Background="{StaticResource AppProofSurfaceBrush}"
+                        Background="{DynamicResource AppProofSurfaceBrush}"
                         BorderThickness="1"
-                        BorderBrush="{StaticResource AppProofBorderBrush}"
+                        BorderBrush="{DynamicResource AppProofBorderBrush}"
                         CornerRadius="8"
                         ClipToBounds="True">
                     <Grid>
@@ -351,7 +352,7 @@
                                         Command="{Binding ToggleSelectAllCommand}">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE762;" Style="{StaticResource FluentGlyphStyle}" />
-                                        <TextBlock Text="Alles / Niets" VerticalAlignment="Center" />
+                                        <TextBlock Text="{helpers:Tr Common_SelectAllNone}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
 
@@ -362,10 +363,10 @@
                                         HorizontalAlignment="Left"
                                         Style="{StaticResource FixedToolbarButtonStyle}"
                                         Click="AllPinsButton_Click"
-                                        ToolTip="Bekijk en beheer alle vastgepinde apps">
+                                        ToolTip="{helpers:Tr Main_AllPinsTooltip}">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE718;" Style="{StaticResource FluentGlyphTealStyle}" />
-                                        <TextBlock Text="Alle pins" VerticalAlignment="Center" />
+                                        <TextBlock Text="{helpers:Tr Main_AllPins}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
 
@@ -374,7 +375,7 @@
                                     <Button Width="116"
                                             Height="32"
                                             Command="{Binding RestartAsAdminCommand}"
-                                            ToolTip="Herstart AppProof als Administrator voor updates die verhoogde rechten vereisen">
+                                            ToolTip="{helpers:Tr Main_RestartAsAdminTooltip}">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource FixedToolbarButtonStyle}">
                                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -387,11 +388,11 @@
                                         </Button.Style>
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="&#xE83D;" Style="{StaticResource FluentGlyphStyle}" />
-                                            <TextBlock Text="Als Admin" VerticalAlignment="Center" />
+                                            <TextBlock Text="{helpers:Tr Common_AsAdmin}" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Button>
 
-                                    <Border ToolTip="AppProof draait met Administratorrechten">
+                                    <Border ToolTip="{helpers:Tr Common_AdminTooltip}">
                                         <Border.Style>
                                             <Style TargetType="Border" BasedOn="{StaticResource AppProofAdminBadgeStyle}">
                                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -406,8 +407,8 @@
                                                     HorizontalAlignment="Center"
                                                     VerticalAlignment="Center">
                                             <TextBlock Text="&#xE83D;" Style="{StaticResource FluentGlyphTealStyle}" />
-                                            <TextBlock Text="Admin"
-                                                       Foreground="{StaticResource AppProofAccentTealBrush}"
+                                            <TextBlock Text="{helpers:Tr Common_AdminBadge}"
+                                                       Foreground="{DynamicResource AppProofAccentTealBrush}"
                                                        FontWeight="SemiBold"
                                                        VerticalAlignment="Center" />
                                         </StackPanel>
@@ -435,7 +436,7 @@
                                         Command="{Binding CancelUpdateCommand}">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE711;" Style="{StaticResource FluentGlyphStyle}" />
-                                        <TextBlock Text="Annuleren" VerticalAlignment="Center" />
+                                        <TextBlock Text="{helpers:Tr Common_Cancel}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                             </Grid>
@@ -468,7 +469,7 @@
                             </DataGrid.RowStyle>
 
                             <DataGrid.Columns>
-                                <DataGridTemplateColumn Header="Update"
+                                <DataGridTemplateColumn Header="{helpers:Tr Col_Update}"
                                                         HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
                                                         Width="66"
                                                         MinWidth="56">
@@ -482,7 +483,7 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
 
-                                <DataGridTextColumn Header="Naam"
+                                <DataGridTextColumn Header="{helpers:Tr Col_Name}"
                                                     HeaderStyle="{StaticResource AppProofDataGridColumnHeaderStyle}"
                                                     Binding="{Binding Name}"
                                                     ElementStyle="{StaticResource DataGridCellTextStyle}"
@@ -490,7 +491,7 @@
                                                     Width="1.4*"
                                                     MinWidth="120" />
 
-                                <DataGridTextColumn Header="Pakket-ID"
+                                <DataGridTextColumn Header="{helpers:Tr Col_PackageId}"
                                                     HeaderStyle="{StaticResource AppProofDataGridColumnHeaderStyle}"
                                                     Binding="{Binding Id}"
                                                     ElementStyle="{StaticResource DataGridMutedTextStyle}"
@@ -498,7 +499,7 @@
                                                     Width="1.4*"
                                                     MinWidth="120" />
 
-                                <DataGridTextColumn Header="Huidige versie"
+                                <DataGridTextColumn Header="{helpers:Tr Col_CurrentVersion}"
                                                     HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
                                                     Binding="{Binding CurrentVersion}"
                                                     ElementStyle="{StaticResource DataGridCenteredMutedTextStyle}"
@@ -506,7 +507,7 @@
                                                     Width="116"
                                                     MinWidth="80" />
 
-                                <DataGridTextColumn Header="Nieuwe versie"
+                                <DataGridTextColumn Header="{helpers:Tr Col_AvailableVersion}"
                                                     HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
                                                     Binding="{Binding AvailableVersion}"
                                                     ElementStyle="{StaticResource DataGridCenteredNewVersionTextStyle}"
@@ -515,7 +516,7 @@
                                                     MinWidth="80" />
 
                                 <!-- Vastgepind: één duidelijke 4-opties dropdown per rij -->
-                                <DataGridTemplateColumn Header="Vastgepind"
+                                <DataGridTemplateColumn Header="{helpers:Tr Col_Pinned}"
                                                         HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
                                                         Width="134"
                                                         MinWidth="126">
@@ -527,7 +528,7 @@
                                                     IsEnabled="{Binding CanModifyPin}"
                                                     Tag="{Binding}"
                                                     Click="PinChoiceButton_Click"
-                                                    ToolTip="Kies uit: Niet gepind, Standaard pin, Alles blokkeren of Hoofdversie">
+                                                    ToolTip="{helpers:Tr Pin_ChoiceTooltip}">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*" />
@@ -541,7 +542,7 @@
                                                                Text="&#xE70D;"
                                                                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                                                FontSize="9"
-                                                               Foreground="{StaticResource AppProofAccentTealBrush}"
+                                                               Foreground="{DynamicResource AppProofAccentTealBrush}"
                                                                HorizontalAlignment="Right"
                                                                VerticalAlignment="Center" />
                                                 </Grid>
@@ -551,7 +552,7 @@
                                 </DataGridTemplateColumn>
 
                                 <!-- Dynamic Status column (Optie B): Beschikbaar -> 1-klik Update wanneer exact 1 app aangevinkt -> inline voortgangsbalk -> resultaatbadge -->
-                                <DataGridTemplateColumn Header="Status"
+                                <DataGridTemplateColumn Header="{helpers:Tr Col_Status}"
                                                         HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
                                                         Width="0.8*"
                                                         MinWidth="156">
@@ -569,7 +570,7 @@
                                                            Margin="2,0">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="{StaticResource AppProofTextSecondaryBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource AppProofTextSecondaryBrush}" />
                                                             <Setter Property="Visibility" Value="Visible" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding RowVisualState}" Value="{x:Static models:PackageRowVisualState.Updating}">
@@ -602,7 +603,7 @@
                                                         VerticalAlignment="Center"
                                                         Command="{Binding DataContext.UpdateSinglePackageCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                         CommandParameter="{Binding}"
-                                                        ToolTip="Werk alleen deze app direct bij">
+                                                        ToolTip="{helpers:Tr Main_UpdateRowTooltip}">
                                                     <Button.Style>
                                                         <Style TargetType="Button" BasedOn="{StaticResource RowUpdateButtonStyle}">
                                                             <Setter Property="Visibility" Value="Collapsed" />
@@ -620,7 +621,7 @@
                                                     </Button.Style>
                                                     <StackPanel Orientation="Horizontal">
                                                         <TextBlock Text="&#xE896;" Style="{StaticResource FluentGlyphOnAccentStyle}" FontSize="11.5" Width="14" Margin="0,0,5,0" />
-                                                        <TextBlock Text="Update" VerticalAlignment="Center" />
+                                                        <TextBlock Text="{helpers:Tr Main_UpdateRowButton}" VerticalAlignment="Center" />
                                                     </StackPanel>
                                                 </Button>
 
@@ -639,7 +640,7 @@
                                                     <TextBlock Text="{Binding UpdatePhaseText}"
                                                                FontSize="10.5"
                                                                FontWeight="SemiBold"
-                                                               Foreground="{StaticResource AppProofAccentTealBrush}"
+                                                               Foreground="{DynamicResource AppProofAccentTealBrush}"
                                                                TextAlignment="Center"
                                                                TextTrimming="CharacterEllipsis"
                                                                Margin="0,0,0,3" />
@@ -672,10 +673,10 @@
                                                     <StackPanel Orientation="Horizontal">
                                                         <TextBlock Text="&#xE73E;"
                                                                    Style="{StaticResource AppProofStatusBadgeGlyphStyle}"
-                                                                   Foreground="{StaticResource AppProofSuccessBrush}" />
-                                                        <TextBlock Text="Bijgewerkt"
+                                                                   Foreground="{DynamicResource AppProofSuccessBrush}" />
+                                                        <TextBlock Text="{helpers:Tr Status_Updated}"
                                                                    Style="{StaticResource AppProofStatusBadgeTextStyle}"
-                                                                   Foreground="{StaticResource AppProofSuccessBrush}" />
+                                                                   Foreground="{DynamicResource AppProofSuccessBrush}" />
                                                     </StackPanel>
                                                 </Border>
 
@@ -694,10 +695,10 @@
                                                     <StackPanel Orientation="Horizontal">
                                                         <TextBlock Text="&#xE72C;"
                                                                    Style="{StaticResource AppProofStatusBadgeGlyphStyle}"
-                                                                   Foreground="{StaticResource AppProofWarningBrush}" />
-                                                        <TextBlock Text="Herstart nodig"
+                                                                   Foreground="{DynamicResource AppProofWarningBrush}" />
+                                                        <TextBlock Text="{helpers:Tr Status_RebootNeededBadge}"
                                                                    Style="{StaticResource AppProofStatusBadgeTextStyle}"
-                                                                   Foreground="{StaticResource AppProofWarningBrush}" />
+                                                                   Foreground="{DynamicResource AppProofWarningBrush}" />
                                                     </StackPanel>
                                                 </Border>
 
@@ -716,10 +717,10 @@
                                                     <StackPanel Orientation="Horizontal">
                                                         <TextBlock Text="&#xE783;"
                                                                    Style="{StaticResource AppProofStatusBadgeGlyphStyle}"
-                                                                   Foreground="{StaticResource AppProofDangerBrush}" />
-                                                        <TextBlock Text="Mislukt"
+                                                                   Foreground="{DynamicResource AppProofDangerBrush}" />
+                                                        <TextBlock Text="{helpers:Tr Status_FailedBadge}"
                                                                    Style="{StaticResource AppProofStatusBadgeTextStyle}"
-                                                                   Foreground="{StaticResource AppProofDangerBrush}" />
+                                                                   Foreground="{DynamicResource AppProofDangerBrush}" />
                                                     </StackPanel>
                                                 </Border>
                                             </Grid>
@@ -742,9 +743,9 @@
                 <!-- Right: Update Details Panel (winget show) -->
                 <Border Grid.Column="2"
                         Padding="16"
-                        Background="{StaticResource AppProofSurfaceBrush}"
+                        Background="{DynamicResource AppProofSurfaceBrush}"
                         BorderThickness="1"
-                        BorderBrush="{StaticResource AppProofBorderBrush}"
+                        BorderBrush="{DynamicResource AppProofBorderBrush}"
                         CornerRadius="8">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -758,10 +759,10 @@
                         <!-- Panel Header -->
                         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
                             <TextBlock Text="&#xE946;" Style="{StaticResource FluentGlyphTealStyle}" FontSize="15" />
-                            <TextBlock Text="Wat zit er in de update?"
+                            <TextBlock Text="{helpers:Tr Main_DetailsHeader}"
                                        FontSize="15"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                       Foreground="{DynamicResource AppProofTextPrimaryBrush}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
 
@@ -769,23 +770,23 @@
                         <StackPanel Grid.Row="1" Margin="0,0,0,12">
                             <TextBlock FontSize="14"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                       Foreground="{DynamicResource AppProofTextPrimaryBrush}"
                                        TextTrimming="CharacterEllipsis">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="Text" Value="{Binding SelectedPackage.Name}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding HasSelectedPackage}" Value="False">
-                                                <Setter Property="Text" Value="Geen app geselecteerd" />
-                                                <Setter Property="Foreground" Value="{StaticResource AppProofTextMutedBrush}" />
+                                                <Setter Property="Text" Value="{helpers:Tr Main_NoAppSelected}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource AppProofTextMutedBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
 
-                            <Border Background="{StaticResource AppProofAccentSoftBrush}"
-                                    BorderBrush="{StaticResource AppProofBorderBrush}"
+                            <Border Background="{DynamicResource AppProofAccentSoftBrush}"
+                                    BorderBrush="{DynamicResource AppProofBorderBrush}"
                                     BorderThickness="1"
                                     CornerRadius="4"
                                     Padding="8,3"
@@ -803,7 +804,7 @@
                                     </Style>
                                 </Border.Style>
                                 <TextBlock Text="{Binding SelectedVersionTransition}"
-                                           Foreground="{StaticResource AppProofAccentTealBrush}"
+                                           Foreground="{DynamicResource AppProofAccentTealBrush}"
                                            FontWeight="SemiBold"
                                            FontSize="12"
                                            VerticalAlignment="Center" />
@@ -817,12 +818,12 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0"
-                                       Text="Releasedatum:"
-                                       Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                       Text="{helpers:Tr Main_ReleaseDateLabel}"
+                                       Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                        FontSize="12" />
                             <TextBlock Grid.Column="1"
                                        Text="{Binding ReleaseDateDisplayText}"
-                                       Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                       Foreground="{DynamicResource AppProofTextPrimaryBrush}"
                                        FontSize="12"
                                        FontWeight="SemiBold" />
                         </Grid>
@@ -835,8 +836,8 @@
                             </Grid.RowDefinitions>
 
                             <TextBlock Grid.Row="0"
-                                       Text="Release notes"
-                                       Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                       Text="{helpers:Tr Main_ReleaseNotesLabel}"
+                                       Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                        FontSize="12"
                                        Margin="0,0,0,6" />
                             <TextBox Grid.Row="1"
@@ -846,9 +847,9 @@
                                      VerticalScrollBarVisibility="Auto"
                                      HorizontalScrollBarVisibility="Disabled"
                                      AcceptsReturn="True"
-                                     Background="{StaticResource AppProofSubtleSurfaceBrush}"
-                                     Foreground="{StaticResource AppProofTextPrimaryBrush}"
-                                     BorderBrush="{StaticResource AppProofBorderBrush}"
+                                     Background="{DynamicResource AppProofSubtleSurfaceBrush}"
+                                     Foreground="{DynamicResource AppProofTextPrimaryBrush}"
+                                     BorderBrush="{DynamicResource AppProofBorderBrush}"
                                      Padding="10"
                                      FontSize="12" />
                         </Grid>
@@ -872,7 +873,7 @@
                                     Command="{Binding OpenChangelogCommand}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE8A7;" Style="{StaticResource FluentGlyphStyle}" />
-                                    <TextBlock Text="Open changelog" VerticalAlignment="Center" />
+                                    <TextBlock Text="{helpers:Tr Main_OpenChangelog}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
@@ -882,7 +883,7 @@
                                     Command="{Binding OpenWebsiteCommand}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE774;" Style="{StaticResource FluentGlyphTealStyle}" />
-                                    <TextBlock Text="Website" VerticalAlignment="Center" />
+                                    <TextBlock Text="{helpers:Tr Main_OpenWebsite}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
@@ -892,14 +893,14 @@
                                     Style="{StaticResource FixedToolbarButtonStyle}"
                                     IsEnabled="{Binding HasSelectedPackage}"
                                     Click="AskAiButton_Click"
-                                    ToolTip="Controleer update-risico's met AI vóór installatie">
+                                    ToolTip="{helpers:Tr Main_AskAiTooltip}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE8BD;" Style="{StaticResource FluentGlyphTealStyle}" />
-                                    <TextBlock Text="Vraag AI" VerticalAlignment="Center" />
+                                    <TextBlock Text="{helpers:Tr Main_AskAi}" VerticalAlignment="Center" />
                                     <TextBlock Text="&#xE70D;"
                                                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                                FontSize="9"
-                                               Foreground="{StaticResource AppProofAccentTealBrush}"
+                                               Foreground="{DynamicResource AppProofAccentTealBrush}"
                                                Margin="7,1,0,0"
                                                VerticalAlignment="Center" />
                                 </StackPanel>
@@ -912,8 +913,8 @@
             <!-- Row 4: Expandable Live WinGet Log -->
             <Border Grid.Row="4"
                     Margin="0,10,0,8"
-                    Background="{StaticResource AppProofSurfaceBrush}"
-                    BorderBrush="{StaticResource AppProofBorderBrush}"
+                    Background="{DynamicResource AppProofSurfaceBrush}"
+                    BorderBrush="{DynamicResource AppProofBorderBrush}"
                     BorderThickness="1"
                     CornerRadius="8">
                 <Expander Style="{StaticResource BottomLogExpanderStyle}"
@@ -921,8 +922,8 @@
                     <Expander.Header>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE756;" Style="{StaticResource FluentGlyphTealStyle}" />
-                            <TextBlock Text="Live WinGet-log"
-                                       Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                            <TextBlock Text="{helpers:Tr Common_LiveWinGetLog}"
+                                       Foreground="{DynamicResource AppProofTextPrimaryBrush}"
                                        VerticalAlignment="Center"
                                        FontWeight="SemiBold" />
                         </StackPanel>
@@ -939,9 +940,9 @@
                                  IsReadOnly="True"
                                  FontFamily="Cascadia Mono, Consolas"
                                  FontSize="11.5"
-                                 Background="{StaticResource AppProofSubtleSurfaceBrush}"
-                                 Foreground="{StaticResource AppProofTextPrimaryBrush}"
-                                 BorderBrush="{StaticResource AppProofBorderBrush}"
+                                 Background="{DynamicResource AppProofSubtleSurfaceBrush}"
+                                 Foreground="{DynamicResource AppProofTextPrimaryBrush}"
+                                 BorderBrush="{DynamicResource AppProofBorderBrush}"
                                  TextWrapping="NoWrap"
                                  VerticalScrollBarVisibility="Auto"
                                  HorizontalScrollBarVisibility="Auto"
@@ -960,14 +961,14 @@
                                     Height="30"
                                     Style="{StaticResource FixedToolbarButtonStyle}"
                                     Command="{Binding CopyLogCommand}"
-                                    Content="Kopiëren" />
+                                    Content="{helpers:Tr Common_Copy}" />
 
                             <Button Grid.Column="3"
                                     Width="88"
                                     Height="30"
                                     Style="{StaticResource FixedToolbarButtonStyle}"
                                     Command="{Binding ClearLogCommand}"
-                                    Content="Wissen" />
+                                    Content="{helpers:Tr Common_Clear}" />
                         </Grid>
                     </Grid>
                 </Expander>
@@ -998,8 +999,8 @@
                                     <Setter Property="Grid.ColumnSpan" Value="1" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding IsStatusHighlighted}" Value="True">
-                                    <Setter Property="Background" Value="{StaticResource AppProofAccentSoftBrush}" />
-                                    <Setter Property="BorderBrush" Value="{StaticResource AppProofAccentBorderBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource AppProofAccentSoftBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource AppProofAccentBorderBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -1009,10 +1010,10 @@
                                TextTrimming="CharacterEllipsis">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="{StaticResource AppProofTextSecondaryBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AppProofTextSecondaryBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsStatusHighlighted}" Value="True">
-                                        <Setter Property="Foreground" Value="{StaticResource AppProofAccentTealBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AppProofAccentTealBrush}" />
                                         <Setter Property="FontWeight" Value="SemiBold" />
                                     </DataTrigger>
                                 </Style.Triggers>

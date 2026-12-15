@@ -4,6 +4,38 @@ using AppProof.Services;
 
 namespace AppProof.ViewModels;
 
+public sealed class LanguageOption : ViewModelBase
+{
+    private readonly string _resourceKey;
+
+    public LanguageOption(AppLanguage language, string resourceKey)
+    {
+        Language = language;
+        _resourceKey = resourceKey;
+    }
+
+    public AppLanguage Language { get; }
+    public string Label => Loc.Get(_resourceKey);
+
+    public void RefreshLabel() => OnPropertyChanged(nameof(Label));
+}
+
+public sealed class ThemeOption : ViewModelBase
+{
+    private readonly string _resourceKey;
+
+    public ThemeOption(AppTheme theme, string resourceKey)
+    {
+        Theme = theme;
+        _resourceKey = resourceKey;
+    }
+
+    public AppTheme Theme { get; }
+    public string Label => Loc.Get(_resourceKey);
+
+    public void RefreshLabel() => OnPropertyChanged(nameof(Label));
+}
+
 public sealed class SettingsViewModel : ViewModelBase
 {
     private readonly SettingsService _settingsService;
@@ -12,11 +44,14 @@ public sealed class SettingsViewModel : ViewModelBase
     private readonly Action<AppUpdateInfo?>? _onAppUpdateFound;
     private readonly Action _requestAppShutdown;
 
+    private AppLanguage _selectedLanguage;
+    private AppTheme _selectedTheme;
     private bool _autoCheckAppUpdates;
     private bool _isCheckingAppUpdate;
     private bool _isDownloadingAppUpdate;
     private AppUpdateInfo? _detectedAppUpdate;
     private string _appUpdateStatusMessage;
+    private bool _hasCustomStatusMessage;
 
     public SettingsViewModel(
         SettingsService settingsService,
@@ -32,15 +67,64 @@ public sealed class SettingsViewModel : ViewModelBase
         _onAppUpdateFound = onAppUpdateFound;
         _requestAppShutdown = requestAppShutdown ?? (() => Application.Current?.Shutdown());
 
+        ThemeOptions =
+        [
+            new ThemeOption(AppTheme.OceanDark, "Settings_ThemeOceanDark"),
+            new ThemeOption(AppTheme.OceanGlass, "Settings_ThemeOceanGlass"),
+            new ThemeOption(AppTheme.MidnightObsidian, "Settings_ThemeMidnightObsidian"),
+            new ThemeOption(AppTheme.CrystalLight, "Settings_ThemeCrystalLight")
+        ];
+
+        LanguageOptions =
+        [
+            new LanguageOption(AppLanguage.Auto, "Settings_LanguageAuto"),
+            new LanguageOption(AppLanguage.Dutch, "Settings_LanguageDutch"),
+            new LanguageOption(AppLanguage.English, "Settings_LanguageEnglish")
+        ];
+
+        _selectedTheme = Enum.IsDefined(settings.Theme) ? settings.Theme : AppTheme.OceanDark;
+        _selectedLanguage = settings.Language;
         _autoCheckAppUpdates = settings.AutoCheckAppUpdates;
         _detectedAppUpdate = initialAppUpdate;
-        _appUpdateStatusMessage = initialAppUpdate?.IsUpdateAvailable == true
-            ? $"AppProof v{initialAppUpdate.LatestVersion} is beschikbaar (huidige versie: v{initialAppUpdate.CurrentVersion})."
-            : "Klik op 'Controleer op updates' om direct te controleren via GitHub Releases.";
+        _appUpdateStatusMessage = FormatInitialUpdateStatusMessage(initialAppUpdate);
 
         CheckAppUpdateNowCommand = new AsyncRelayCommand(CheckAppUpdateNowAsync, () => !IsCheckingAppUpdate && !IsDownloadingAppUpdate);
         ApplyAppUpdateCommand = new AsyncRelayCommand(ApplyAppUpdateAsync, () => HasDetectedAppUpdate && !IsCheckingAppUpdate && !IsDownloadingAppUpdate);
         OpenAppReleasePageCommand = new RelayCommand(OpenAppReleasePage);
+
+        LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
+    }
+
+    public IReadOnlyList<ThemeOption> ThemeOptions { get; }
+
+    public AppTheme SelectedTheme
+    {
+        get => _selectedTheme;
+        set
+        {
+            if (SetProperty(ref _selectedTheme, value))
+            {
+                _settings.Theme = value;
+                _settingsService.SaveSettings(_settings);
+                ThemeService.Instance.SetTheme(value);
+            }
+        }
+    }
+
+    public IReadOnlyList<LanguageOption> LanguageOptions { get; }
+
+    public AppLanguage SelectedLanguage
+    {
+        get => _selectedLanguage;
+        set
+        {
+            if (SetProperty(ref _selectedLanguage, value))
+            {
+                _settings.Language = value;
+                _settingsService.SaveSettings(_settings);
+                LocalizationService.Instance.SetLanguage(value);
+            }
+        }
     }
 
     public bool AutoCheckAppUpdates
@@ -61,14 +145,14 @@ public sealed class SettingsViewModel : ViewModelBase
     public AppInstallMode InstallMode => _appUpdateService.DetectInstallMode();
 
     public string InstallModeDisplay => InstallMode == AppInstallMode.Installed
-        ? "Geïnstalleerde versie"
-        : "Portable versie";
+        ? Loc.Get("Settings_InstallModeInstalled")
+        : Loc.Get("Settings_InstallModePortable");
 
-    public string AppVersionSummary => $"Versie {CurrentAppVersionDisplay}  ·  {InstallModeDisplay}";
+    public string AppVersionSummary => Loc.Format("Settings_VersionSummary", CurrentAppVersionDisplay, InstallModeDisplay);
 
     public string LastAppUpdateCheckDisplay => _settings.LastAppUpdateCheckUtc is DateTimeOffset lastCheck
-        ? $"Laatst gecontroleerd: {lastCheck.ToLocalTime():dd-MM-yyyy HH:mm}"
-        : "Laatst gecontroleerd: nog niet";
+        ? Loc.Format("Settings_LastCheckDisplay", lastCheck.ToLocalTime().ToString("dd-MM-yyyy HH:mm", Loc.CurrentCulture))
+        : Loc.Format("Settings_LastCheckDisplay", Loc.Get("Settings_LastCheckNever"));
 
     public AppUpdateInfo? DetectedAppUpdate
     {
@@ -86,8 +170,8 @@ public sealed class SettingsViewModel : ViewModelBase
     public bool HasDetectedAppUpdate => DetectedAppUpdate?.IsUpdateAvailable == true;
 
     public string ApplyAppUpdateButtonText => InstallMode == AppInstallMode.Installed
-        ? "Nu bijwerken"
-        : "Download update";
+        ? Loc.Get("AppUpdate_PrimaryUpdateNow")
+        : Loc.Get("AppUpdate_PrimaryDownload");
 
     public bool IsCheckingAppUpdate
     {
@@ -125,6 +209,11 @@ public sealed class SettingsViewModel : ViewModelBase
     public AsyncRelayCommand ApplyAppUpdateCommand { get; }
     public RelayCommand OpenAppReleasePageCommand { get; }
 
+    public void Detach()
+    {
+        LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
+    }
+
     public async Task CheckAppUpdateNowAsync()
     {
         if (IsCheckingAppUpdate || IsDownloadingAppUpdate)
@@ -133,7 +222,8 @@ public sealed class SettingsViewModel : ViewModelBase
         }
 
         IsCheckingAppUpdate = true;
-        AppUpdateStatusMessage = "Controleren op nieuwe AppProof-versie via GitHub Releases...";
+        _hasCustomStatusMessage = true;
+        AppUpdateStatusMessage = Loc.Get("Settings_CheckingUpdates");
         try
         {
             var result = await _appUpdateService.CheckForUpdateAsync();
@@ -150,7 +240,7 @@ public sealed class SettingsViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            AppUpdateStatusMessage = $"Updatecontrole mislukt: {ex.Message}";
+            AppUpdateStatusMessage = Loc.Format("Settings_CheckFailed", ex.Message);
         }
         finally
         {
@@ -166,7 +256,8 @@ public sealed class SettingsViewModel : ViewModelBase
         }
 
         IsDownloadingAppUpdate = true;
-        AppUpdateStatusMessage = $"Update v{DetectedAppUpdate.LatestVersion} voorbereiden...";
+        _hasCustomStatusMessage = true;
+        AppUpdateStatusMessage = Loc.Format("Settings_UpdatePreparing", DetectedAppUpdate.LatestVersion);
         try
         {
             var progress = new Progress<string>(message => AppUpdateStatusMessage = message);
@@ -180,7 +271,7 @@ public sealed class SettingsViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            AppUpdateStatusMessage = $"Update mislukt: {ex.Message}";
+            AppUpdateStatusMessage = Loc.Format("Settings_UpdateFailed", ex.Message);
         }
         finally
         {
@@ -192,7 +283,38 @@ public sealed class SettingsViewModel : ViewModelBase
     {
         if (!_appUpdateService.TryOpenReleasePage(DetectedAppUpdate?.ReleaseUrl, out var error) && !string.IsNullOrWhiteSpace(error))
         {
+            _hasCustomStatusMessage = true;
             AppUpdateStatusMessage = error;
         }
+    }
+
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        foreach (var option in ThemeOptions)
+        {
+            option.RefreshLabel();
+        }
+
+        foreach (var option in LanguageOptions)
+        {
+            option.RefreshLabel();
+        }
+
+        OnPropertyChanged(nameof(InstallModeDisplay));
+        OnPropertyChanged(nameof(AppVersionSummary));
+        OnPropertyChanged(nameof(LastAppUpdateCheckDisplay));
+        OnPropertyChanged(nameof(ApplyAppUpdateButtonText));
+
+        if (!_hasCustomStatusMessage)
+        {
+            AppUpdateStatusMessage = FormatInitialUpdateStatusMessage(DetectedAppUpdate);
+        }
+    }
+
+    private static string FormatInitialUpdateStatusMessage(AppUpdateInfo? initialAppUpdate)
+    {
+        return initialAppUpdate?.IsUpdateAvailable == true
+            ? Loc.Format("AppUpdate_AvailableMessage", initialAppUpdate.LatestVersion, initialAppUpdate.CurrentVersion)
+            : Loc.Get("Settings_UpdateStatusDefault");
     }
 }

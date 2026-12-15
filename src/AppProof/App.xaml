@@ -5,6 +5,7 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Palettes/OceanDark.xaml" />
                 <ResourceDictionary Source="Themes/AppProofTheme.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

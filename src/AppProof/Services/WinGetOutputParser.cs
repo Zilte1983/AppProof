@@ -148,7 +148,7 @@ public static partial class WinGetOutputParser
                         CurrentVersion = currentVersion,
                         AvailableVersion = availableVersion,
                         Source = source,
-                        Status = "Beschikbaar"
+                        Status = Loc.Get("Status_Available")
                     });
                 }
             }
@@ -514,13 +514,13 @@ public static partial class WinGetOutputParser
         // Windows ERROR_CANCELLED (1223), MSI ERROR_INSTALL_USEREXIT (1602), WinGet APPINSTALLER_CLI_ERROR_USER_CANCELLED (-1978335163 / 0x8A150045).
         if (exitCode is 1223 or 1602 or -1978335163)
         {
-            return "Geannuleerd door gebruiker (UAC-prompt of installatie afgebroken).";
+            return Loc.Get("WinGet_ErrorCanceled");
         }
 
         var candidate = FindLastMeaningfulLine(stderr) ?? FindLastMeaningfulLine(stdout);
         if (string.IsNullOrWhiteSpace(candidate))
         {
-            return $"WinGet afgesloten met code {exitCode}.";
+            return Loc.Format("WinGet_ErrorExitCode", exitCode);
         }
 
         const int maxSummaryLength = 240;

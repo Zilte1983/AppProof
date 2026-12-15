@@ -17,6 +17,7 @@ public partial class HistoryWindow : Window
         Func<Task> onRefreshMainAsync)
     {
         InitializeComponent();
+        ThemeService.Instance.AttachWindow(this);
 
         _viewModel = new HistoryViewModel(
             winGetService,

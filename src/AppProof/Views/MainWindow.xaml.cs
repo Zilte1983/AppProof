@@ -22,6 +22,7 @@ public partial class MainWindow : Window
         bool openBackupOnStartup = false)
     {
         InitializeComponent();
+        ThemeService.Instance.AttachWindow(this);
         _viewModel = viewModel;
         _openedFromToast = openedFromToast;
         _openHistoryOnStartup = openHistoryOnStartup;
@@ -90,28 +91,28 @@ public partial class MainWindow : Window
 
         var geminiItem = new MenuItem
         {
-            Header = "Open in Gemini",
+            Header = Loc.Get("Ai_MenuOpenGemini"),
             Icon = CreateFluentMenuIcon("\uE774", "AppProofAccentTealBrush")
         };
         geminiItem.Click += (_, _) => _viewModel.AskWebAi("Gemini", AiAssistantService.GeminiUrl);
 
         var claudeItem = new MenuItem
         {
-            Header = "Open in Claude",
+            Header = Loc.Get("Ai_MenuOpenClaude"),
             Icon = CreateFluentMenuIcon("\uE774", "AppProofAccentTealBrush")
         };
         claudeItem.Click += (_, _) => _viewModel.AskWebAi("Claude", AiAssistantService.ClaudeUrl);
 
         var chatGptItem = new MenuItem
         {
-            Header = "Open in ChatGPT",
+            Header = Loc.Get("Ai_MenuOpenChatGpt"),
             Icon = CreateFluentMenuIcon("\uE774", "AppProofAccentTealBrush")
         };
         chatGptItem.Click += (_, _) => _viewModel.AskWebAi("ChatGPT", AiAssistantService.ChatGptUrl);
 
         var copyPromptItem = new MenuItem
         {
-            Header = "Kopieer prompt",
+            Header = Loc.Get("Ai_MenuCopyPrompt"),
             Icon = CreateFluentMenuIcon("\uE8C8", "AppProofPrimaryBlueBrush")
         };
         copyPromptItem.Click += (_, _) => _viewModel.CopyAiPrompt();
@@ -159,7 +160,7 @@ public partial class MainWindow : Window
 
         var noneItem = new MenuItem
         {
-            Header = "Niet gepind (pin verwijderen)",
+            Header = Loc.Get("Pin_MenuNone"),
             Icon = CreateActiveCheckIcon(!item.IsPinned),
             Command = _viewModel.RemovePinCommand,
             CommandParameter = item
@@ -167,7 +168,7 @@ public partial class MainWindow : Window
 
         var standardItem = new MenuItem
         {
-            Header = "Standaard pin (overslaan bij updates)",
+            Header = Loc.Get("Pin_MenuStandard"),
             Icon = CreateActiveCheckIcon(item.IsPinned && item.PinType == PinType.Pinning),
             Command = _viewModel.PinStandardCommand,
             CommandParameter = item
@@ -175,7 +176,7 @@ public partial class MainWindow : Window
 
         var blockingItem = new MenuItem
         {
-            Header = "Alle updates blokkeren (Blocking)",
+            Header = Loc.Get("Pin_MenuBlocking"),
             Icon = CreateActiveCheckIcon(item.IsPinned && item.PinType == PinType.Blocking),
             Command = _viewModel.PinBlockingCommand,
             CommandParameter = item
@@ -184,8 +185,8 @@ public partial class MainWindow : Window
         var majorItem = new MenuItem
         {
             Header = item.CanPinMajorVersion
-                ? $"Vastpinnen op huidige hoofdversie ({item.MajorVersionMask})"
-                : "Vastpinnen op huidige hoofdversie (niet beschikbaar)",
+                ? Loc.Format("Pin_MenuMajorAvailable", item.MajorVersionMask)
+                : Loc.Get("Pin_MenuMajorUnavailable"),
             Icon = CreateActiveCheckIcon(item.IsPinned && item.PinType == PinType.Gating),
             Command = _viewModel.PinMajorVersionCommand,
             CommandParameter = item
@@ -212,16 +213,16 @@ public partial class MainWindow : Window
 
     private static TextBlock CreateFluentMenuIcon(string glyph, string brushResourceKey)
     {
-        var brush = Application.Current?.TryFindResource(brushResourceKey) as Brush ?? Brushes.White;
-        return new TextBlock
+        var icon = new TextBlock
         {
             Text = glyph,
             FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
             FontSize = 12,
-            Foreground = brush,
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center
         };
+        icon.SetResourceReference(TextBlock.ForegroundProperty, brushResourceKey);
+        return icon;
     }
 
     private void AllPinsButton_Click(object sender, RoutedEventArgs e)

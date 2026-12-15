@@ -39,7 +39,7 @@ public sealed class TaskSchedulerService
             TaskName,
             config,
             arguments: CheckOnlyArgument,
-            description: "Stille updatecontrole voor AppProof via WinGet.",
+            description: Loc.Get("Task_DescriptionCheck"),
             requireNetwork: true,
             processPathOverride: processPathOverride,
             cancellationToken: cancellationToken);
@@ -52,7 +52,7 @@ public sealed class TaskSchedulerService
             BackupTaskName,
             config,
             arguments: AutoBackupArgument,
-            description: "Automatische stille app-lijst back-up voor AppProof via WinGet.",
+            description: Loc.Get("Task_DescriptionBackup"),
             requireNetwork: false,
             processPathOverride: processPathOverride,
             cancellationToken: cancellationToken);
@@ -95,7 +95,7 @@ public sealed class TaskSchedulerService
         var exePath = processPathOverride ?? Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(exePath))
         {
-            return new TaskOperationResult(false, "Kan het pad naar AppProof.exe niet bepalen.");
+            return new TaskOperationResult(false, Loc.Get("Task_ExePathMissing"));
         }
 
         var currentUser = WindowsIdentity.GetCurrent().Name;
@@ -114,14 +114,14 @@ public sealed class TaskSchedulerService
 
             if (result.ExitCode == 0)
             {
-                return new TaskOperationResult(true, "Planning opgeslagen in Windows Taakplanner.");
+                return new TaskOperationResult(true, Loc.Get("Task_Saved"));
             }
 
             var errorDetail = string.IsNullOrWhiteSpace(result.StandardError)
                 ? result.StandardOutput.Trim()
                 : result.StandardError.Trim();
 
-            return new TaskOperationResult(false, $"Kon taak niet aanmaken (code {result.ExitCode}): {errorDetail}");
+            return new TaskOperationResult(false, Loc.Format("Task_CreateFailed", result.ExitCode, errorDetail));
         }
         finally
         {
@@ -148,7 +148,7 @@ public sealed class TaskSchedulerService
 
         if (result.ExitCode == 0)
         {
-            return new TaskOperationResult(true, "Achtergrondtaak verwijderd uit Windows Taakplanner.");
+            return new TaskOperationResult(true, Loc.Get("Task_Deleted"));
         }
 
         // If task does not exist anymore, treat as already cleanly removed.
@@ -159,14 +159,14 @@ public sealed class TaskSchedulerService
 
         if (query.ExitCode != 0)
         {
-            return new TaskOperationResult(true, "Achtergrondtaak staat uit.");
+            return new TaskOperationResult(true, Loc.Get("Task_AlreadyOff"));
         }
 
         var errorDetail = string.IsNullOrWhiteSpace(result.StandardError)
             ? result.StandardOutput.Trim()
             : result.StandardError.Trim();
 
-        return new TaskOperationResult(false, $"Kon taak niet verwijderen (code {result.ExitCode}): {errorDetail}");
+        return new TaskOperationResult(false, Loc.Format("Task_DeleteFailed", result.ExitCode, errorDetail));
     }
 
     public static string BuildTaskXml(ScheduleConfig config, string executablePath, string userId)
@@ -175,7 +175,7 @@ public sealed class TaskSchedulerService
             executablePath,
             userId,
             arguments: CheckOnlyArgument,
-            description: "Stille updatecontrole voor AppProof via WinGet.",
+            description: Loc.Get("Task_DescriptionCheck"),
             requireNetwork: true);
 
     public static string BuildTaskXml(

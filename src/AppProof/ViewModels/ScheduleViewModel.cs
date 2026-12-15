@@ -21,7 +21,7 @@ public sealed class ScheduleViewModel : ViewModelBase
     private int _selectedHour = 10;
     private int _selectedMinute = 0;
     private bool _autoScanOnStartup;
-    private string _currentTaskSummary = "Status wordt gecontroleerd...";
+    private string _currentTaskSummary = Loc.Get("Schedule_CheckingStatus");
 
     // Tab 2: Automatic backup schedule
     private ScheduleFrequency _selectedBackupFrequency = ScheduleFrequency.Off;
@@ -32,10 +32,10 @@ public sealed class ScheduleViewModel : ViewModelBase
     private string _autoBackupFolder = string.Empty;
     private bool _autoBackupIncludeVersions;
     private bool _autoBackupHideSystemComponents = true;
-    private string _currentBackupTaskSummary = "Status wordt gecontroleerd...";
+    private string _currentBackupTaskSummary = Loc.Get("Schedule_CheckingStatus");
 
     private bool _isBusy;
-    private string _statusMessage = "Huidige taakstatus laden...";
+    private string _statusMessage = Loc.Get("Schedule_LoadingStatus");
 
     public ScheduleViewModel(
         TaskSchedulerService taskSchedulerService,
@@ -52,36 +52,40 @@ public sealed class ScheduleViewModel : ViewModelBase
         _autoBackupIncludeVersions = settings.AutoBackupIncludeVersions;
         _autoBackupHideSystemComponents = settings.AutoBackupHideSystemComponents;
 
+        Frequencies =
+        [
+            new(ScheduleFrequency.Off, Loc.Get("Schedule_FreqOffCheck")),
+            new(ScheduleFrequency.Daily, Loc.Get("Schedule_FreqDaily")),
+            new(ScheduleFrequency.Weekly, Loc.Get("Schedule_FreqWeekly")),
+            new(ScheduleFrequency.Monthly, Loc.Get("Schedule_FreqMonthly"))
+        ];
+
+        BackupFrequencies =
+        [
+            new(ScheduleFrequency.Off, Loc.Get("Schedule_FreqOffBackup")),
+            new(ScheduleFrequency.Daily, Loc.Get("Schedule_FreqDaily")),
+            new(ScheduleFrequency.Weekly, Loc.Get("Schedule_FreqWeekly")),
+            new(ScheduleFrequency.Monthly, Loc.Get("Schedule_FreqMonthly"))
+        ];
+
+        DaysOfWeek =
+        [
+            new(DayOfWeek.Monday, Loc.Get("Schedule_DayMonday")),
+            new(DayOfWeek.Tuesday, Loc.Get("Schedule_DayTuesday")),
+            new(DayOfWeek.Wednesday, Loc.Get("Schedule_DayWednesday")),
+            new(DayOfWeek.Thursday, Loc.Get("Schedule_DayThursday")),
+            new(DayOfWeek.Friday, Loc.Get("Schedule_DayFriday")),
+            new(DayOfWeek.Saturday, Loc.Get("Schedule_DaySaturday")),
+            new(DayOfWeek.Sunday, Loc.Get("Schedule_DaySunday"))
+        ];
+
         SaveCommand = new AsyncRelayCommand(SaveAsync, () => !IsBusy);
         CleanupCommand = new AsyncRelayCommand(CleanupAsync, () => !IsBusy);
     }
 
-    public IReadOnlyList<FrequencyOption> Frequencies { get; } =
-    [
-        new(ScheduleFrequency.Off, "Uit (geen automatische controle)"),
-        new(ScheduleFrequency.Daily, "Dagelijks"),
-        new(ScheduleFrequency.Weekly, "Wekelijks"),
-        new(ScheduleFrequency.Monthly, "Maandelijks")
-    ];
-
-    public IReadOnlyList<FrequencyOption> BackupFrequencies { get; } =
-    [
-        new(ScheduleFrequency.Off, "Uit (geen automatische back-up)"),
-        new(ScheduleFrequency.Daily, "Dagelijks"),
-        new(ScheduleFrequency.Weekly, "Wekelijks"),
-        new(ScheduleFrequency.Monthly, "Maandelijks")
-    ];
-
-    public IReadOnlyList<DayOfWeekOption> DaysOfWeek { get; } =
-    [
-        new(DayOfWeek.Monday, "Maandag"),
-        new(DayOfWeek.Tuesday, "Dinsdag"),
-        new(DayOfWeek.Wednesday, "Woensdag"),
-        new(DayOfWeek.Thursday, "Donderdag"),
-        new(DayOfWeek.Friday, "Vrijdag"),
-        new(DayOfWeek.Saturday, "Zaterdag"),
-        new(DayOfWeek.Sunday, "Zondag")
-    ];
+    public IReadOnlyList<FrequencyOption> Frequencies { get; }
+    public IReadOnlyList<FrequencyOption> BackupFrequencies { get; }
+    public IReadOnlyList<DayOfWeekOption> DaysOfWeek { get; }
 
     public IReadOnlyList<int> DaysOfMonth { get; } = Enumerable.Range(1, 28).ToList();
     public IReadOnlyList<int> Hours { get; } = Enumerable.Range(0, 24).ToList();
@@ -248,7 +252,7 @@ public sealed class ScheduleViewModel : ViewModelBase
             SelectedMonthlyDay = current.MonthlyDay;
             SelectedHour = current.Hour;
             SelectedMinute = (current.Minute / 5) * 5;
-            CurrentTaskSummary = FormatSummary(current, "geen geplande updatecontrole");
+            CurrentTaskSummary = FormatSummary(current, Loc.Get("Schedule_OffDescCheck"));
 
             var backup = await _taskSchedulerService.QueryBackupScheduleAsync();
             SelectedBackupFrequency = backup.Frequency;
@@ -256,14 +260,14 @@ public sealed class ScheduleViewModel : ViewModelBase
             SelectedBackupMonthlyDay = backup.MonthlyDay;
             SelectedBackupHour = backup.Frequency == ScheduleFrequency.Off ? 20 : backup.Hour;
             SelectedBackupMinute = (backup.Minute / 5) * 5;
-            CurrentBackupTaskSummary = FormatSummary(backup, "geen geplande automatische back-up");
+            CurrentBackupTaskSummary = FormatSummary(backup, Loc.Get("Schedule_OffDescBackup"));
 
-            StatusMessage = "Klaar om wijzigingen op te slaan.";
+            StatusMessage = Loc.Get("Schedule_ReadyToSave");
         }
         catch (Exception ex)
         {
-            CurrentTaskSummary = "Kon huidige taakstatus niet lezen.";
-            CurrentBackupTaskSummary = "Kon huidige back-uptaakstatus niet lezen.";
+            CurrentTaskSummary = Loc.Get("Schedule_ReadTaskFailed");
+            CurrentBackupTaskSummary = Loc.Get("Schedule_ReadBackupTaskFailed");
             StatusMessage = ex.Message;
         }
         finally
@@ -277,7 +281,7 @@ public sealed class ScheduleViewModel : ViewModelBase
         var trimmedFolder = AutoBackupFolder?.Trim() ?? string.Empty;
         if (SelectedBackupFrequency != ScheduleFrequency.Off && string.IsNullOrWhiteSpace(trimmedFolder))
         {
-            StatusMessage = "Kies eerst een vaste back-upmap voordat je automatische back-up inschakelt.";
+            StatusMessage = Loc.Get("Schedule_ChooseBackupFolderFirst");
             return;
         }
 
@@ -289,13 +293,13 @@ public sealed class ScheduleViewModel : ViewModelBase
             }
             catch (Exception ex)
             {
-                StatusMessage = $"De gekozen back-upmap is ongeldig of niet bereikbaar: {ex.Message}";
+                StatusMessage = Loc.Format("Schedule_InvalidBackupFolder", ex.Message);
                 return;
             }
         }
 
         IsBusy = true;
-        StatusMessage = "Planning opslaan...";
+        StatusMessage = Loc.Get("Schedule_Saving");
         try
         {
             _settings.AutoScanOnStartup = AutoScanOnStartup;
@@ -327,35 +331,35 @@ public sealed class ScheduleViewModel : ViewModelBase
 
             if (updateResult.Succeeded)
             {
-                CurrentTaskSummary = FormatSummary(updateConfig, "geen geplande updatecontrole");
+                CurrentTaskSummary = FormatSummary(updateConfig, Loc.Get("Schedule_OffDescCheck"));
             }
 
             if (backupResult.Succeeded)
             {
-                CurrentBackupTaskSummary = FormatSummary(backupConfig, "geen geplande automatische back-up");
+                CurrentBackupTaskSummary = FormatSummary(backupConfig, Loc.Get("Schedule_OffDescBackup"));
             }
 
             if (updateResult.Succeeded && backupResult.Succeeded)
             {
                 SettingsSaved = true;
-                StatusMessage = "Planning en instellingen opgeslagen in Windows Taakplanner.";
+                StatusMessage = Loc.Get("Schedule_Saved");
             }
             else if (!updateResult.Succeeded && !backupResult.Succeeded)
             {
-                StatusMessage = $"Updatecontrole: {updateResult.Message} | Back-up: {backupResult.Message}";
+                StatusMessage = Loc.Format("Schedule_SavePartialBoth", updateResult.Message, backupResult.Message);
             }
             else if (!updateResult.Succeeded)
             {
-                StatusMessage = $"Updatecontrole: {updateResult.Message}";
+                StatusMessage = Loc.Format("Schedule_SavePartialUpdate", updateResult.Message);
             }
             else
             {
-                StatusMessage = $"Automatische back-up: {backupResult.Message}";
+                StatusMessage = Loc.Format("Schedule_SavePartialBackup", backupResult.Message);
             }
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Fout bij opslaan: {ex.Message}";
+            StatusMessage = Loc.Format("Schedule_SaveFailed", ex.Message);
         }
         finally
         {
@@ -366,21 +370,21 @@ public sealed class ScheduleViewModel : ViewModelBase
     private async Task CleanupAsync()
     {
         IsBusy = true;
-        StatusMessage = "Taakplanner en app-gegevens opruimen...";
+        StatusMessage = Loc.Get("Schedule_CleaningUp");
         try
         {
             var result = await _cleanupService.CleanupAsync(deleteSettings: true);
             SelectedFrequency = ScheduleFrequency.Off;
             SelectedBackupFrequency = ScheduleFrequency.Off;
             AutoBackupFolder = string.Empty;
-            CurrentTaskSummary = FormatSummary(new ScheduleConfig { Frequency = ScheduleFrequency.Off }, "geen geplande updatecontrole");
-            CurrentBackupTaskSummary = FormatSummary(new ScheduleConfig { Frequency = ScheduleFrequency.Off }, "geen geplande automatische back-up");
+            CurrentTaskSummary = FormatSummary(new ScheduleConfig { Frequency = ScheduleFrequency.Off }, Loc.Get("Schedule_OffDescCheck"));
+            CurrentBackupTaskSummary = FormatSummary(new ScheduleConfig { Frequency = ScheduleFrequency.Off }, Loc.Get("Schedule_OffDescBackup"));
             StatusMessage = result.Summary.Replace(Environment.NewLine, " ");
             CleanupExecuted = true;
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Fout bij opruimen: {ex.Message}";
+            StatusMessage = Loc.Format("Schedule_CleanupFailed", ex.Message);
         }
         finally
         {
@@ -392,10 +396,15 @@ public sealed class ScheduleViewModel : ViewModelBase
     {
         return config.Frequency switch
         {
-            ScheduleFrequency.Daily => $"Actief: Dagelijks om {config.TimeFormatted}",
-            ScheduleFrequency.Weekly => $"Actief: Wekelijks op {DaysOfWeek.First(d => d.Day == config.WeeklyDay).Label.ToLowerInvariant()} om {config.TimeFormatted}",
-            ScheduleFrequency.Monthly => $"Actief: Maandelijks op dag {config.MonthlyDay} om {config.TimeFormatted}",
-            _ => $"Actief: Uit ({offDescription})"
+            ScheduleFrequency.Daily => Loc.Format("Schedule_SummaryDaily", config.TimeFormatted),
+            ScheduleFrequency.Weekly => Loc.Format(
+                "Schedule_SummaryWeekly",
+                LocalizationService.Instance.IsDutch
+                    ? DaysOfWeek.First(d => d.Day == config.WeeklyDay).Label.ToLowerInvariant()
+                    : DaysOfWeek.First(d => d.Day == config.WeeklyDay).Label,
+                config.TimeFormatted),
+            ScheduleFrequency.Monthly => Loc.Format("Schedule_SummaryMonthly", config.MonthlyDay, config.TimeFormatted),
+            _ => Loc.Format("Schedule_SummaryOff", offDescription)
         };
     }
 }

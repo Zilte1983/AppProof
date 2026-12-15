@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using AppProof.Services;
 
 namespace AppProof.Models;
 
@@ -17,10 +18,10 @@ public enum BackupRowVisualState
 public sealed class BackupPackageItem : INotifyPropertyChanged
 {
     private bool _isSelected = true;
-    private string _status = "Gereed";
+    private string _status = Loc.Get("Backup_ItemReady");
     private string? _errorSummary;
     private BackupRowVisualState _rowVisualState = BackupRowVisualState.Idle;
-    private string _installPhaseText = "Installeren...";
+    private string _installPhaseText = Loc.Get("Status_Installing");
 
     public string PackageIdentifier { get; set; } = string.Empty;
     public string Source { get; set; } = "winget";
@@ -95,13 +96,51 @@ public sealed class BackupPackageItem : INotifyPropertyChanged
         }
     }
 
-    public bool IsFailed => Status.StartsWith("Mislukt", StringComparison.OrdinalIgnoreCase);
+    public bool IsFailed => RowVisualState == BackupRowVisualState.Failed
+        || Status.StartsWith("Mislukt", StringComparison.OrdinalIgnoreCase)
+        || Status.StartsWith("Failed", StringComparison.OrdinalIgnoreCase);
 
-    public string VersionDisplay => string.IsNullOrWhiteSpace(Version) ? "Nieuwste" : Version;
+    public string VersionDisplay => string.IsNullOrWhiteSpace(Version) ? Loc.Get("Common_Latest") : Version;
 
     public string StatusTooltip => string.IsNullOrWhiteSpace(ErrorSummary)
         ? Status
         : $"{Status}: {ErrorSummary}";
+
+    public void NotifyLanguageChanged()
+    {
+        if (RowVisualState == BackupRowVisualState.Idle)
+        {
+            if (string.Equals(Status, "Gereed", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Status, "Ready", StringComparison.OrdinalIgnoreCase))
+            {
+                Status = Loc.Get("Backup_ItemReady");
+            }
+            else if (string.Equals(Status, "Geannuleerd", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Status, "Canceled", StringComparison.OrdinalIgnoreCase))
+            {
+                Status = Loc.Get("Status_Canceled");
+            }
+        }
+        else if (RowVisualState == BackupRowVisualState.Queued)
+        {
+            Status = Loc.Get("Status_Waiting");
+        }
+        else if (RowVisualState == BackupRowVisualState.Succeeded)
+        {
+            Status = Loc.Get("Backup_BadgeInstalled");
+        }
+        else if (RowVisualState == BackupRowVisualState.AlreadyInstalled)
+        {
+            Status = Loc.Get("Backup_BadgeAlreadyInstalled");
+        }
+        else if (RowVisualState == BackupRowVisualState.RebootRequired)
+        {
+            Status = Loc.Get("Status_RebootNeededBadge");
+        }
+
+        OnPropertyChanged(nameof(VersionDisplay));
+        OnPropertyChanged(nameof(StatusTooltip));
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -112,7 +151,7 @@ public sealed class BackupPackageItem : INotifyPropertyChanged
 public sealed class ManualAppEntry
 {
     public string Name { get; set; } = string.Empty;
-    public string Reason { get; set; } = "Niet beschikbaar in WinGet";
+    public string Reason { get; set; } = Loc.Get("Backup_ReasonNotInWinGet");
     public bool IsSystemOrDriverNoise { get; set; }
 }
 

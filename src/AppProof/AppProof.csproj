@@ -9,7 +9,7 @@
     <AssemblyName>AppProof</AssemblyName>
     <RootNamespace>AppProof</RootNamespace>
     <ApplicationIcon>..\..\Assets\app.ico</ApplicationIcon>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
     <Authors>Zilte</Authors>
     <Company>Zilte</Company>
     <Product>AppProof</Product>
@@ -26,6 +26,18 @@
   <ItemGroup>
     <Resource Include="..\..\Assets\app.ico" Link="Assets\app.ico" />
     <Resource Include="..\..\Assets\app-icon.png" Link="Assets\app-icon.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Page Remove="Localization\Strings.*.xaml" />
+    <EmbeddedResource Include="Localization\Strings.nl.xaml">
+      <WithCulture>false</WithCulture>
+      <LogicalName>AppProof.Localization.Strings.nl.xaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Localization\Strings.en.xaml">
+      <WithCulture>false</WithCulture>
+      <LogicalName>AppProof.Localization.Strings.en.xaml</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
   <ItemGroup>

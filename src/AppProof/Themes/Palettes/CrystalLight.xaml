@@ -1,0 +1,74 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Crystal Light Palette (Crisp Daylight Surfaces & Deep Ocean/Teal Accents) -->
+
+    <!-- 1. Brand & Canvas Gradients -->
+    <LinearGradientBrush x:Key="AppProofGradientBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#0E62CE" Offset="0.0" />
+        <GradientStop Color="#009FB2" Offset="0.55" />
+        <GradientStop Color="#11B88C" Offset="1.0" />
+    </LinearGradientBrush>
+
+    <SolidColorBrush x:Key="AppProofWindowChromeBackgroundBrush" Color="#EEF4FA" />
+
+    <LinearGradientBrush x:Key="AppProofWindowBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#EEF4FA" Offset="0.0" />
+        <GradientStop Color="#F4F8FC" Offset="0.55" />
+        <GradientStop Color="#EAF5F6" Offset="1.0" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="AppProofButtonGradientBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#1065CE" Offset="0.0" />
+        <GradientStop Color="#0098A6" Offset="1.0" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="AppProofButtonHoverGradientBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#1976E8" Offset="0.0" />
+        <GradientStop Color="#00AEBE" Offset="1.0" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="AppProofButtonPressedGradientBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#0B52AC" Offset="0.0" />
+        <GradientStop Color="#007E8A" Offset="1.0" />
+    </LinearGradientBrush>
+
+    <!-- 2. Surface, Border & Text Tokens -->
+    <SolidColorBrush x:Key="AppProofSurfaceBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="AppProofSubtleSurfaceBrush" Color="#F3F7FC" />
+    <SolidColorBrush x:Key="AppProofBorderBrush" Color="#CBD9E8" />
+    <SolidColorBrush x:Key="AppProofDividerBrush" Color="#DCE6F1" />
+    <SolidColorBrush x:Key="AppProofColumnSeparatorBrush" Color="#C3D3E4" />
+    <SolidColorBrush x:Key="AppProofIconBadgeBgBrush" Color="#1A126CE0" />
+    <SolidColorBrush x:Key="AppProofTextPrimaryBrush" Color="#10233A" />
+    <SolidColorBrush x:Key="AppProofTextSecondaryBrush" Color="#435D7A" />
+    <SolidColorBrush x:Key="AppProofTextMutedBrush" Color="#5C7590" />
+    <SolidColorBrush x:Key="AppProofTextOnAccentBrush" Color="#FFFFFF" />
+
+    <!-- 3. Brand Accents -->
+    <SolidColorBrush x:Key="AppProofPrimaryBlueBrush" Color="#0F66CF" />
+    <SolidColorBrush x:Key="AppProofAccentTealBrush" Color="#008682" />
+    <SolidColorBrush x:Key="AppProofAccentBrightBrush" Color="#009992" />
+    <SolidColorBrush x:Key="AppProofAccentSoftBrush" Color="#E1F5F4" />
+    <SolidColorBrush x:Key="AppProofAccentBorderBrush" Color="#34B0AD" />
+
+    <!-- 4. Interactive Button, Tab & Table States -->
+    <SolidColorBrush x:Key="AppProofButtonBgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="AppProofButtonHoverBgBrush" Color="#EAF2FA" />
+    <SolidColorBrush x:Key="AppProofButtonPressedBgBrush" Color="#DCE8F4" />
+    <SolidColorBrush x:Key="AppProofHeaderTintBrush" Color="#EDF4FB" />
+    <SolidColorBrush x:Key="AppProofHeaderHoverBrush" Color="#E1ECF7" />
+    <SolidColorBrush x:Key="AppProofRowHoverBrush" Color="#F0F6FC" />
+    <SolidColorBrush x:Key="AppProofRowSelectedBrush" Color="#DCEEF9" />
+
+    <!-- 5. Semantic Status & Badge Tokens -->
+    <SolidColorBrush x:Key="AppProofSuccessBrush" Color="#0A826C" />
+    <SolidColorBrush x:Key="AppProofSuccessBgBrush" Color="#DFF6F1" />
+    <SolidColorBrush x:Key="AppProofInfoBrush" Color="#0F66CF" />
+    <SolidColorBrush x:Key="AppProofInfoBgBrush" Color="#E3F0FC" />
+    <SolidColorBrush x:Key="AppProofWarningBrush" Color="#9C6200" />
+    <SolidColorBrush x:Key="AppProofWarningBgBrush" Color="#FEF3D9" />
+    <SolidColorBrush x:Key="AppProofDangerBrush" Color="#C42B38" />
+    <SolidColorBrush x:Key="AppProofDangerBgBrush" Color="#FCE4E7" />
+
+</ResourceDictionary>

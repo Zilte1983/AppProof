@@ -1,24 +1,25 @@
 <Window x:Class="AppProof.Views.BackupWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:helpers="clr-namespace:AppProof.Helpers"
         xmlns:models="clr-namespace:AppProof.Models"
-        Title="Back-up &amp; Herstel — AppProof"
+        Title="{helpers:Tr Backup_WindowTitle}"
         Width="1000"
         Height="690"
         MinWidth="920"
         MinHeight="560"
-        Background="{StaticResource AppProofWindowBackgroundBrush}"
-        Foreground="{StaticResource AppProofTextPrimaryBrush}"
+        Background="{DynamicResource AppProofWindowChromeBackgroundBrush}"
+        Foreground="{DynamicResource AppProofTextPrimaryBrush}"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
         Icon="pack://application:,,,/AppProof;component/Assets/app.ico">
-    <Grid Background="{StaticResource AppProofWindowBackgroundBrush}">
+    <Grid Background="{DynamicResource AppProofWindowBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="3" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="{StaticResource AppProofGradientBrush}" />
+        <Border Grid.Row="0" Background="{DynamicResource AppProofGradientBrush}" />
 
         <Grid Grid.Row="1" Margin="16">
             <Grid.RowDefinitions>
@@ -32,12 +33,12 @@
 
             <!-- Row 0: Header -->
             <StackPanel Grid.Row="0" Margin="0,0,0,12">
-                <TextBlock Text="App-lijst Back-up &amp; Herstel"
+                <TextBlock Text="{helpers:Tr Backup_HeaderTitle}"
                            FontSize="16"
                            FontWeight="SemiBold"
-                           Foreground="{StaticResource AppProofTextPrimaryBrush}" />
+                           Foreground="{DynamicResource AppProofTextPrimaryBrush}" />
                 <TextBlock Text="{Binding SourceSummaryText}"
-                           Foreground="{StaticResource AppProofAccentTealBrush}"
+                           Foreground="{DynamicResource AppProofAccentTealBrush}"
                            FontWeight="SemiBold"
                            Margin="0,3,0,0" />
             </StackPanel>
@@ -59,10 +60,10 @@
                         Width="136"
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         Command="{Binding ScanPcCommand}"
-                        ToolTip="Scan alle geïnstalleerde apps op deze pc via WinGet">
+                        ToolTip="{helpers:Tr Backup_ScanPcTooltip}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE72C;" Style="{StaticResource FluentGlyphStyle}" />
-                        <TextBlock Text="Scan deze pc" VerticalAlignment="Center" />
+                        <TextBlock Text="{helpers:Tr Backup_ScanPcButton}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
 
@@ -71,19 +72,19 @@
                     <TextBox x:Name="BackupSearchTextBox"
                              Style="{StaticResource AppProofSearchTextBoxStyle}"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                             ToolTip="Filter beide tabbladen op appnaam, pakket-ID, bron of versie" />
+                             ToolTip="{helpers:Tr Backup_SearchTooltip}" />
                     <TextBlock Text="&#xE721;"
                                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                FontSize="13"
-                               Foreground="{StaticResource AppProofAccentTealBrush}"
+                               Foreground="{DynamicResource AppProofAccentTealBrush}"
                                Margin="10,0,0,0"
                                HorizontalAlignment="Left"
                                VerticalAlignment="Center"
                                IsHitTestVisible="False" />
-                    <TextBlock Text="Zoek op appnaam of pakket-ID..."
+                    <TextBlock Text="{helpers:Tr Backup_SearchPlaceholder}"
                                Margin="32,0,32,0"
                                VerticalAlignment="Center"
-                               Foreground="{StaticResource AppProofTextMutedBrush}"
+                               Foreground="{DynamicResource AppProofTextMutedBrush}"
                                IsHitTestVisible="False">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -105,12 +106,12 @@
                             Background="Transparent"
                             BorderThickness="0"
                             FocusVisualStyle="{x:Null}"
-                            ToolTip="Zoekveld wissen"
+                            ToolTip="{helpers:Tr Common_ClearSearchTooltip}"
                             Command="{Binding ClearSearchCommand}">
                         <TextBlock Text="&#xE711;"
                                    FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                    FontSize="10"
-                                   Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                   Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                    VerticalAlignment="Center"
                                    HorizontalAlignment="Center" />
                     </Button>
@@ -122,10 +123,10 @@
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         IsEnabled="{Binding CanSaveBackup}"
                         Click="SaveBackupButton_Click"
-                        ToolTip="Sla de aangevinkte WinGet-apps en de handmatige lijst op als JSON-bestand">
+                        ToolTip="{helpers:Tr Backup_SaveTooltip}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE74E;" Style="{StaticResource FluentGlyphTealStyle}" />
-                        <TextBlock Text="Back-up opslaan..." VerticalAlignment="Center" />
+                        <TextBlock Text="{helpers:Tr Backup_SaveButton}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
 
@@ -135,10 +136,10 @@
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         IsEnabled="{Binding IsNotBusy}"
                         Click="LoadBackupButton_Click"
-                        ToolTip="Laad een eerder opgeslagen AppProof- of WinGet-exportbestand (.json)">
+                        ToolTip="{helpers:Tr Backup_LoadTooltip}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE8E5;" Style="{StaticResource FluentGlyphTealStyle}" />
-                        <TextBlock Text="Back-up laden..." VerticalAlignment="Center" />
+                        <TextBlock Text="{helpers:Tr Backup_LoadButton}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
             </Grid>
@@ -154,21 +155,21 @@
                 </Grid.ColumnDefinitions>
 
                 <CheckBox Grid.Column="0"
-                          Content="Verberg systeemonderdelen &amp; runtimes"
-                          Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                          Content="{helpers:Tr Backup_HideSystemComponents}"
+                          Foreground="{DynamicResource AppProofTextPrimaryBrush}"
                           IsChecked="{Binding HideSystemComponents}"
                           VerticalAlignment="Center" />
 
                 <CheckBox Grid.Column="2"
-                          Content="Inclusief exacte versies"
-                          Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                          Content="{helpers:Tr Backup_IncludeVersions}"
+                          Foreground="{DynamicResource AppProofTextPrimaryBrush}"
                           IsChecked="{Binding IncludeVersions}"
-                          ToolTip="Schrijf exacte versies mee in de back-up en gebruik ze bij installeren (uit = installeer nieuwste versie)"
+                          ToolTip="{helpers:Tr Backup_IncludeVersionsTooltip}"
                           VerticalAlignment="Center" />
 
                 <Border Grid.Column="4" Style="{StaticResource AppProofFilterPillStyle}">
                     <TextBlock Text="{Binding FilterSummaryText}"
-                               Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                               Foreground="{DynamicResource AppProofTextPrimaryBrush}"
                                FontWeight="SemiBold"
                                FontSize="12" />
                 </Border>
@@ -181,8 +182,8 @@
                 <!-- Tab 1: Automatisch herstellen (WinGet) -->
                 <TabItem Style="{StaticResource AppProofTabItemStyle}"
                          Header="{Binding WinGetTabHeader}">
-                    <Border Background="{StaticResource AppProofSubtleSurfaceBrush}"
-                            BorderBrush="{StaticResource AppProofDividerBrush}"
+                    <Border Background="{DynamicResource AppProofSubtleSurfaceBrush}"
+                            BorderBrush="{DynamicResource AppProofDividerBrush}"
                             BorderThickness="1"
                             CornerRadius="6"
                             ClipToBounds="True">
@@ -216,7 +217,7 @@
                                             Command="{Binding ToggleSelectAllWinGetCommand}">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="&#xE762;" Style="{StaticResource FluentGlyphStyle}" />
-                                            <TextBlock Text="Alles / Niets" VerticalAlignment="Center" />
+                                            <TextBlock Text="{helpers:Tr Common_SelectAllNone}" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Button>
 
@@ -226,7 +227,7 @@
                                                 Width="118"
                                                 Height="32"
                                                 Command="{Binding RestartAsAdminCommand}"
-                                                ToolTip="Herstart AppProof als Administrator en open Back-up direct opnieuw (voorkomt herhaalde UAC-meldingen)">
+                                                ToolTip="{helpers:Tr Backup_AdminTooltip}">
                                             <Button.Style>
                                                 <Style TargetType="Button" BasedOn="{StaticResource FixedToolbarButtonStyle}">
                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -239,12 +240,12 @@
                                             </Button.Style>
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="&#xE83D;" Style="{StaticResource FluentGlyphStyle}" />
-                                                <TextBlock Text="Als Admin" VerticalAlignment="Center" />
+                                                <TextBlock Text="{helpers:Tr Common_AsAdmin}" VerticalAlignment="Center" />
                                             </StackPanel>
                                         </Button>
 
                                         <Border x:Name="BackupAdminBadgeBorder"
-                                                ToolTip="AppProof draait met Administratorrechten">
+                                                ToolTip="{helpers:Tr Common_AdminTooltip}">
                                             <Border.Style>
                                                 <Style TargetType="Border" BasedOn="{StaticResource AppProofAdminBadgeStyle}">
                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -259,8 +260,8 @@
                                                         HorizontalAlignment="Center"
                                                         VerticalAlignment="Center">
                                                 <TextBlock Text="&#xE83D;" Style="{StaticResource FluentGlyphTealStyle}" />
-                                                <TextBlock Text="Admin"
-                                                           Foreground="{StaticResource AppProofAccentTealBrush}"
+                                                <TextBlock Text="{helpers:Tr Common_AdminBadge}"
+                                                           Foreground="{DynamicResource AppProofAccentTealBrush}"
                                                            FontWeight="SemiBold"
                                                            VerticalAlignment="Center" />
                                             </StackPanel>
@@ -274,7 +275,7 @@
                                             Style="{StaticResource FixedAccentButtonStyle}"
                                             IsEnabled="{Binding CanRestoreSelected}"
                                             Click="RestoreButton_Click"
-                                            ToolTip="Installeer de aangevinkte apps één voor één stil via WinGet">
+                                            ToolTip="{helpers:Tr Backup_RestoreTooltip}">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="&#xE896;" Style="{StaticResource FluentGlyphOnAccentStyle}" />
                                             <TextBlock Text="{Binding RestoreButtonText}" VerticalAlignment="Center" />
@@ -290,7 +291,7 @@
                                             Command="{Binding CancelOperationCommand}">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="&#xE711;" Style="{StaticResource FluentGlyphStyle}" />
-                                            <TextBlock Text="Annuleren" VerticalAlignment="Center" />
+                                            <TextBlock Text="{helpers:Tr Common_Cancel}" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Button>
                                 </Grid>
@@ -303,7 +304,7 @@
                                           ItemsSource="{Binding FilteredWinGetPackages}"
                                           AutoGenerateColumns="False">
                                     <DataGrid.Columns>
-                                        <DataGridTemplateColumn Header="Installeer"
+                                        <DataGridTemplateColumn Header="{helpers:Tr Backup_ColInstall}"
                                                                 HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
                                                                 Width="80"
                                                                 MinWidth="70">
@@ -317,7 +318,7 @@
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
 
-                                        <DataGridTextColumn Header="Pakket-ID"
+                                        <DataGridTextColumn Header="{helpers:Tr Col_PackageId}"
                                                             HeaderStyle="{StaticResource AppProofDataGridColumnHeaderStyle}"
                                                             Binding="{Binding PackageIdentifier}"
                                                             ElementStyle="{StaticResource DataGridCellTextStyle}"
@@ -325,7 +326,7 @@
                                                             Width="2.2*"
                                                             MinWidth="180" />
 
-                                        <DataGridTextColumn Header="Bron"
+                                        <DataGridTextColumn Header="{helpers:Tr Backup_ColSource}"
                                                             HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
                                                             Binding="{Binding Source}"
                                                             ElementStyle="{StaticResource DataGridCenteredMutedTextStyle}"
@@ -333,7 +334,7 @@
                                                             Width="96"
                                                             MinWidth="76" />
 
-                                        <DataGridTextColumn Header="Versie"
+                                        <DataGridTextColumn Header="{helpers:Tr Backup_ColVersion}"
                                                             HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
                                                             Binding="{Binding VersionDisplay}"
                                                             ElementStyle="{StaticResource DataGridCenteredMutedTextStyle}"
@@ -342,7 +343,7 @@
                                                             MinWidth="90" />
 
                                         <!-- Dynamic Status column using central theme badges -->
-                                        <DataGridTemplateColumn Header="Status"
+                                        <DataGridTemplateColumn Header="{helpers:Tr Col_Status}"
                                                                 HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
                                                                 Width="1*"
                                                                 MinWidth="156">
@@ -360,7 +361,7 @@
                                                                    Margin="2,0">
                                                             <TextBlock.Style>
                                                                 <Style TargetType="TextBlock">
-                                                                    <Setter Property="Foreground" Value="{StaticResource AppProofTextSecondaryBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource AppProofTextSecondaryBrush}" />
                                                                     <Setter Property="Visibility" Value="Visible" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding RowVisualState}" Value="{x:Static models:BackupRowVisualState.Installing}">
@@ -398,7 +399,7 @@
                                                             <TextBlock Text="{Binding InstallPhaseText}"
                                                                        FontSize="10.5"
                                                                        FontWeight="SemiBold"
-                                                                       Foreground="{StaticResource AppProofAccentTealBrush}"
+                                                                       Foreground="{DynamicResource AppProofAccentTealBrush}"
                                                                        TextAlignment="Center"
                                                                        TextTrimming="CharacterEllipsis"
                                                                        Margin="0,0,0,3" />
@@ -431,10 +432,10 @@
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="&#xE73E;"
                                                                            Style="{StaticResource AppProofStatusBadgeGlyphStyle}"
-                                                                           Foreground="{StaticResource AppProofSuccessBrush}" />
-                                                                <TextBlock Text="Geïnstalleerd"
+                                                                           Foreground="{DynamicResource AppProofSuccessBrush}" />
+                                                                <TextBlock Text="{helpers:Tr Backup_BadgeInstalled}"
                                                                            Style="{StaticResource AppProofStatusBadgeTextStyle}"
-                                                                           Foreground="{StaticResource AppProofSuccessBrush}" />
+                                                                           Foreground="{DynamicResource AppProofSuccessBrush}" />
                                                             </StackPanel>
                                                         </Border>
 
@@ -453,10 +454,10 @@
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="&#xE73E;"
                                                                            Style="{StaticResource AppProofStatusBadgeGlyphStyle}"
-                                                                           Foreground="{StaticResource AppProofInfoBrush}" />
-                                                                <TextBlock Text="Al aanwezig"
+                                                                           Foreground="{DynamicResource AppProofInfoBrush}" />
+                                                                <TextBlock Text="{helpers:Tr Backup_BadgeAlreadyInstalled}"
                                                                            Style="{StaticResource AppProofStatusBadgeTextStyle}"
-                                                                           Foreground="{StaticResource AppProofInfoBrush}" />
+                                                                           Foreground="{DynamicResource AppProofInfoBrush}" />
                                                             </StackPanel>
                                                         </Border>
 
@@ -475,10 +476,10 @@
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="&#xE72C;"
                                                                            Style="{StaticResource AppProofStatusBadgeGlyphStyle}"
-                                                                           Foreground="{StaticResource AppProofWarningBrush}" />
-                                                                <TextBlock Text="Herstart nodig"
+                                                                           Foreground="{DynamicResource AppProofWarningBrush}" />
+                                                                <TextBlock Text="{helpers:Tr Status_RebootNeededBadge}"
                                                                            Style="{StaticResource AppProofStatusBadgeTextStyle}"
-                                                                           Foreground="{StaticResource AppProofWarningBrush}" />
+                                                                           Foreground="{DynamicResource AppProofWarningBrush}" />
                                                             </StackPanel>
                                                         </Border>
 
@@ -497,10 +498,10 @@
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="&#xE783;"
                                                                            Style="{StaticResource AppProofStatusBadgeGlyphStyle}"
-                                                                           Foreground="{StaticResource AppProofDangerBrush}" />
-                                                                <TextBlock Text="Mislukt"
+                                                                           Foreground="{DynamicResource AppProofDangerBrush}" />
+                                                                <TextBlock Text="{helpers:Tr Status_FailedBadge}"
                                                                            Style="{StaticResource AppProofStatusBadgeTextStyle}"
-                                                                           Foreground="{StaticResource AppProofDangerBrush}" />
+                                                                           Foreground="{DynamicResource AppProofDangerBrush}" />
                                                             </StackPanel>
                                                         </Border>
                                                     </Grid>
@@ -510,11 +511,11 @@
                                     </DataGrid.Columns>
                                 </DataGrid>
 
-                                <TextBlock Text="Geen WinGet-apps om te tonen. Klik op 'Scan deze pc' of laad een back-upbestand."
+                                <TextBlock Text="{helpers:Tr Backup_EmptyWinGet}"
                                            Visibility="{Binding HasNoWinGetPackages, Converter={StaticResource BoolToVisibility}}"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"
-                                           Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                           Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                            IsHitTestVisible="False" />
                             </Grid>
                         </Grid>
@@ -531,14 +532,14 @@
                         </Grid.RowDefinitions>
 
                         <TextBlock Grid.Row="0"
-                                   Text="Deze apps staan op de pc maar kunnen niet automatisch via WinGet worden geïnstalleerd (bijv. losse drivers, games of speciale pakketten). Gebruik deze lijst als handmatige herstel-checklist."
-                                   Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                   Text="{helpers:Tr Backup_ManualIntro}"
+                                   Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                    TextWrapping="Wrap"
                                    Margin="0,0,0,10" />
 
                         <Border Grid.Row="1"
-                                Background="{StaticResource AppProofSubtleSurfaceBrush}"
-                                BorderBrush="{StaticResource AppProofDividerBrush}"
+                                Background="{DynamicResource AppProofSubtleSurfaceBrush}"
+                                BorderBrush="{DynamicResource AppProofDividerBrush}"
                                 BorderThickness="1"
                                 CornerRadius="6"
                                 ClipToBounds="True">
@@ -561,8 +562,8 @@
                                         </Grid.ColumnDefinitions>
 
                                         <CheckBox Grid.Column="0"
-                                                  Content="Verberg driver-/systeemmeldingen"
-                                                  Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                                  Content="{helpers:Tr Backup_HideDriverNoise}"
+                                                  Foreground="{DynamicResource AppProofTextPrimaryBrush}"
                                                   IsChecked="{Binding HideDriverNoise}"
                                                   VerticalAlignment="Center" />
 
@@ -573,7 +574,7 @@
                                                 Command="{Binding CopyChecklistCommand}">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="&#xE8C8;" Style="{StaticResource FluentGlyphTealStyle}" />
-                                                <TextBlock Text="Kopieer checklist" VerticalAlignment="Center" />
+                                                <TextBlock Text="{helpers:Tr Backup_CopyChecklistButton}" VerticalAlignment="Center" />
                                             </StackPanel>
                                         </Button>
 
@@ -585,7 +586,7 @@
                                                 Click="SaveChecklistButton_Click">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="&#xE74E;" Style="{StaticResource FluentGlyphStyle}" />
-                                                <TextBlock Text="Opslaan als tekst..." VerticalAlignment="Center" />
+                                                <TextBlock Text="{helpers:Tr Backup_SaveChecklistButton}" VerticalAlignment="Center" />
                                             </StackPanel>
                                         </Button>
                                     </Grid>
@@ -598,14 +599,14 @@
                                               AutoGenerateColumns="False"
                                               IsReadOnly="True">
                                         <DataGrid.Columns>
-                                            <DataGridTextColumn Header="App-naam"
+                                            <DataGridTextColumn Header="{helpers:Tr Backup_ColAppName}"
                                                                 HeaderStyle="{StaticResource AppProofDataGridColumnHeaderStyle}"
                                                                 Binding="{Binding Name}"
                                                                 ElementStyle="{StaticResource DataGridCellTextStyle}"
                                                                 Width="2.2*"
                                                                 MinWidth="220" />
 
-                                            <DataGridTextColumn Header="Reden"
+                                            <DataGridTextColumn Header="{helpers:Tr Backup_ColReason}"
                                                                 HeaderStyle="{StaticResource AppProofDataGridColumnHeaderStyle}"
                                                                 Binding="{Binding Reason}"
                                                                 ElementStyle="{StaticResource DataGridMutedTextStyle}"
@@ -614,11 +615,11 @@
                                         </DataGrid.Columns>
                                     </DataGrid>
 
-                                    <TextBlock Text="Geen handmatige apps om te tonen."
+                                    <TextBlock Text="{helpers:Tr Backup_EmptyManual}"
                                                Visibility="{Binding HasNoManualApps, Converter={StaticResource BoolToVisibility}}"
                                                HorizontalAlignment="Center"
                                                VerticalAlignment="Center"
-                                               Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                               Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                                IsHitTestVisible="False" />
                                 </Grid>
                             </Grid>
@@ -630,8 +631,8 @@
             <!-- Row 4: Expandable Live WinGet Log matching MainWindow -->
             <Border Grid.Row="4"
                     Margin="0,10,0,0"
-                    Background="{StaticResource AppProofSurfaceBrush}"
-                    BorderBrush="{StaticResource AppProofBorderBrush}"
+                    Background="{DynamicResource AppProofSurfaceBrush}"
+                    BorderBrush="{DynamicResource AppProofBorderBrush}"
                     BorderThickness="1"
                     CornerRadius="8">
                 <Expander x:Name="BackupLogExpander"
@@ -640,8 +641,8 @@
                     <Expander.Header>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE756;" Style="{StaticResource FluentGlyphTealStyle}" />
-                            <TextBlock Text="Live WinGet-log"
-                                       Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                            <TextBlock Text="{helpers:Tr Common_LiveWinGetLog}"
+                                       Foreground="{DynamicResource AppProofTextPrimaryBrush}"
                                        VerticalAlignment="Center"
                                        FontWeight="SemiBold" />
                         </StackPanel>
@@ -658,9 +659,9 @@
                                  IsReadOnly="True"
                                  FontFamily="Cascadia Mono, Consolas"
                                  FontSize="11.5"
-                                 Background="{StaticResource AppProofSubtleSurfaceBrush}"
-                                 Foreground="{StaticResource AppProofTextPrimaryBrush}"
-                                 BorderBrush="{StaticResource AppProofBorderBrush}"
+                                 Background="{DynamicResource AppProofSubtleSurfaceBrush}"
+                                 Foreground="{DynamicResource AppProofTextPrimaryBrush}"
+                                 BorderBrush="{DynamicResource AppProofBorderBrush}"
                                  TextWrapping="NoWrap"
                                  VerticalScrollBarVisibility="Auto"
                                  HorizontalScrollBarVisibility="Auto"
@@ -679,14 +680,14 @@
                                     Height="30"
                                     Style="{StaticResource FixedToolbarButtonStyle}"
                                     Command="{Binding CopyLogCommand}"
-                                    Content="Kopiëren" />
+                                    Content="{helpers:Tr Common_Copy}" />
 
                             <Button Grid.Column="3"
                                     Width="88"
                                     Height="30"
                                     Style="{StaticResource FixedToolbarButtonStyle}"
                                     Command="{Binding ClearLogCommand}"
-                                    Content="Wissen" />
+                                    Content="{helpers:Tr Common_Clear}" />
                         </Grid>
                     </Grid>
                 </Expander>
@@ -701,7 +702,7 @@
 
                 <TextBlock Grid.Column="0"
                            Text="{Binding StatusMessage}"
-                           Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                           Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"
                            Margin="0,0,12,0" />
@@ -709,7 +710,7 @@
                 <Button Grid.Column="1"
                         Width="108"
                         Style="{StaticResource FixedToolbarButtonStyle}"
-                        Content="Sluiten"
+                        Content="{helpers:Tr Common_Close}"
                         IsCancel="True"
                         Click="CloseButton_Click" />
             </Grid>

@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using AppProof.Services;
 using AppProof.ViewModels;
 using Microsoft.Win32;
 
@@ -13,6 +14,7 @@ public partial class ScheduleWindow : Window
     public ScheduleWindow(ScheduleViewModel viewModel, bool autoLoadOnLoaded = true)
     {
         InitializeComponent();
+        ThemeService.Instance.AttachWindow(this);
         _viewModel = viewModel;
         _autoLoadOnLoaded = autoLoadOnLoaded;
         DataContext = _viewModel;
@@ -31,7 +33,7 @@ public partial class ScheduleWindow : Window
     {
         var dialog = new OpenFolderDialog
         {
-            Title = "Kies vaste back-upmap voor AppProof",
+            Title = Loc.Get("Schedule_BrowseDialogTitle"),
             Multiselect = false
         };
 
@@ -50,8 +52,8 @@ public partial class ScheduleWindow : Window
     {
         var answer = MessageBox.Show(
             this,
-            "Weet je zeker dat je de Windows Taakplanner-taken (AppProofCheck en AppProofBackup), meldingsregistratie en alle opgeslagen instellingen wilt verwijderen?",
-            "AppProof opruimen",
+            Loc.Get("Schedule_CleanupConfirmBody"),
+            Loc.Get("Schedule_CleanupConfirmTitle"),
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
 
