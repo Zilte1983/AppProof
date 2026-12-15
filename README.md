@@ -2,7 +2,7 @@
 
 A lightweight, native Windows 11/10 desktop GUI wrapper for **WinGet**, built with **C# and .NET 10 WPF**.
 
-AppProof is designed with zero external UI libraries, a centralized Deep Ocean Blue & Emerald Teal theme (`Themes/AppProofTheme.xaml`) matched to its app icon, fixed non-shifting layouts, 1-click and batch updates with inline row progress, pre-update AI risk checks, full update history with guided rollbacks, WinGet backup & selective restore with manual checklist, scheduled background checks & automatic backups, and built-in SHA-256 verified self-updates via GitHub Releases.
+AppProof is designed with zero external UI libraries, multiple live-switching themes (including **Ocean Dark**, **Ocean Glass** with Windows 11 Acrylic translucency, **Midnight Obsidian**, and **Crystal Light**), full bilingual **Dutch & English** localization, fixed non-shifting layouts, 1-click and batch updates with inline row progress, pre-update AI risk checks, full update history with guided rollbacks, WinGet backup & selective restore with manual checklist, scheduled background checks & automatic backups, and built-in SHA-256 verified self-updates via GitHub Releases.
 
 ![AppProof Main Window](docs/screenshots/main-window.png)
 
@@ -66,6 +66,9 @@ Each release provides **3 Windows x64 downloads** (plus `SHA256SUMS.txt`):
   - Flexible Windows Task Scheduler integration (no admin rights required) with two dedicated tabs:
     - **Updatecontrole (`AppProofCheck` / `--check-only`):** Runs silently on a daily, weekly, or monthly schedule, caches results to `%AppData%\AppProof\last-scan.json`, and displays a single native Windows toast notification.
     - **Automatische back-up (`AppProofBackup` / `--auto-backup`):** Automatically refreshes `appproof-backup.json` and `appproof-handmatig.txt` in a fixed backup folder on your chosen schedule.
+- **Live-Switching Themes & Bilingual Interface (`Settings` / `Instellingen`)**
+  - Switch live across all open windows between **Ocean Dark**, **Ocean Glass (Frosted)** (Windows 11 DWM Acrylic translucency + subtle specular sheen, with a clean fallback on Windows 10), **Midnight Obsidian**, and **Crystal Light** (automatic WPF Dark/Light mode).
+  - Full **Dutch (`nl`) & English (`en`)** localization across all 6 windows, status badges, toast notifications, and *Ask AI* prompts (`Automatic` follows Windows UI language, or override manually with instant live switching and zero satellite DLLs).
 - **Built-In Self-Update with SHA-256 Verification (`Instellingen`)**
   - Compact gear icon in the top-right toolbar opens **Instellingen** (`SettingsWindow`) with version/install-mode info, automatic 24-hour GitHub Releases check toggle, and manual check/update actions.
   - When a newer stable release is found, shows a subtle dismissible banner in the main window and an indicator dot on the gear icon.
