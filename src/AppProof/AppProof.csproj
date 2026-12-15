@@ -9,7 +9,7 @@
     <AssemblyName>AppProof</AssemblyName>
     <RootNamespace>AppProof</RootNamespace>
     <ApplicationIcon>..\..\Assets\app.ico</ApplicationIcon>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Authors>Zilte</Authors>
     <Company>Zilte</Company>
     <Product>AppProof</Product>
