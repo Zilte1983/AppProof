@@ -10,4 +10,5 @@ public sealed class AppSettings
     public bool AutoCheckAppUpdates { get; set; } = true;
     public DateTimeOffset? LastAppUpdateCheckUtc { get; set; }
     public AppLanguage Language { get; set; } = AppLanguage.Auto;
+    public AppTheme Theme { get; set; } = AppTheme.OceanDark;
 }

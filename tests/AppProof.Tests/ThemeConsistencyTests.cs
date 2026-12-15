@@ -91,6 +91,7 @@ public partial class ThemeConsistencyTests
             string[] requiredBrushKeys =
             [
                 "AppProofGradientBrush",
+                "AppProofWindowChromeBackgroundBrush",
                 "AppProofWindowBackgroundBrush",
                 "AppProofButtonGradientBrush",
                 "AppProofButtonHoverGradientBrush",

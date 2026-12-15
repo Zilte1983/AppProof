@@ -1,4 +1,5 @@
 using System.Windows;
+using AppProof.Services;
 using AppProof.ViewModels;
 
 namespace AppProof.Views;
@@ -10,6 +11,7 @@ public partial class AllPinsWindow : Window
     public AllPinsWindow(AllPinsViewModel viewModel)
     {
         InitializeComponent();
+        ThemeService.Instance.AttachWindow(this);
         _viewModel = viewModel;
         DataContext = _viewModel;
         Loaded += AllPinsWindow_Loaded;

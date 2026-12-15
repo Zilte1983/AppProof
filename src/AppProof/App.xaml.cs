@@ -54,7 +54,9 @@ public partial class App : Application
             || args.Any(a => string.Equals(a, "-ToastActivated", StringComparison.OrdinalIgnoreCase));
 
         var settingsService = new SettingsService();
-        LocalizationService.Instance.SetLanguage(settingsService.LoadSettings().Language);
+        var loadedSettings = settingsService.LoadSettings();
+        LocalizationService.Instance.SetLanguage(loadedSettings.Language);
+        ThemeService.Instance.SetTheme(loadedSettings.Theme);
         var taskSchedulerService = new TaskSchedulerService();
         var cleanupService = new CleanupService(taskSchedulerService, settingsService);
         var winGetService = new WinGetService();

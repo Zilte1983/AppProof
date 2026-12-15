@@ -178,9 +178,14 @@
     <sys:String x:Key="Settings_VersionSummary">Versie {0}  ·  {1}</sys:String>
     <sys:String x:Key="Settings_InstallModeInstalled">Geïnstalleerde versie</sys:String>
     <sys:String x:Key="Settings_InstallModePortable">Portable versie</sys:String>
-    <sys:String x:Key="Settings_LanguageSectionTitle">Taal</sys:String>
+    <sys:String x:Key="Settings_LanguageSectionTitle">Uiterlijk &amp; taal</sys:String>
+    <sys:String x:Key="Settings_ThemeLabel">Thema</sys:String>
+    <sys:String x:Key="Settings_ThemeOceanDark">Ocean Dark (standaard)</sys:String>
+    <sys:String x:Key="Settings_ThemeOceanGlass">Ocean Glass (Frosted)</sys:String>
+    <sys:String x:Key="Settings_ThemeMidnightObsidian">Midnight Obsidian</sys:String>
+    <sys:String x:Key="Settings_ThemeCrystalLight">Crystal Light</sys:String>
     <sys:String x:Key="Settings_LanguageLabel">Weergavetaal</sys:String>
-    <sys:String x:Key="Settings_LanguageHint">Automatisch gebruikt Nederlands op Nederlandse Windows-systemen en Engels op overige systemen. Wijzigingen worden direct toegepast.</sys:String>
+    <sys:String x:Key="Settings_LanguageHint">Thema en taal worden direct live toegepast op alle vensters. Ocean Glass gebruikt Windows 11 Acrylic (met nette fallback op Windows 10).</sys:String>
     <sys:String x:Key="Settings_LanguageAuto">Automatisch (Windows-taal)</sys:String>
     <sys:String x:Key="Settings_LanguageDutch">Nederlands</sys:String>
     <sys:String x:Key="Settings_LanguageEnglish">English</sys:String>

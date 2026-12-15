@@ -4,80 +4,14 @@
                     xmlns:models="clr-namespace:AppProof.Models">
 
     <!-- ======================================================================
-         AppProof Central Theme (Deep Ocean Blue & Emerald Teal)
-         Single source of truth for all colors, semantic status tokens,
-         badges, buttons, tabs, search inputs, DataGrids, and drawers.
+         AppProof Central Theme Styles & Controls
+         Color/brush tokens live in Themes/Palettes/*.xaml and are referenced
+         via DynamicResource so all windows switch themes live without restart.
          ====================================================================== -->
 
     <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
-    <!-- 1. Brand & Canvas Gradients -->
-    <LinearGradientBrush x:Key="AppProofGradientBrush" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#126CE0" Offset="0.0" />
-        <GradientStop Color="#00B4C6" Offset="0.55" />
-        <GradientStop Color="#19CF9F" Offset="1.0" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="AppProofWindowBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#102540" Offset="0.0" />
-        <GradientStop Color="#132D4C" Offset="0.55" />
-        <GradientStop Color="#103247" Offset="1.0" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="AppProofButtonGradientBrush" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#146CD6" Offset="0.0" />
-        <GradientStop Color="#00A6B3" Offset="1.0" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="AppProofButtonHoverGradientBrush" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#1E7DF0" Offset="0.0" />
-        <GradientStop Color="#00BDCB" Offset="1.0" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="AppProofButtonPressedGradientBrush" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#0E59B5" Offset="0.0" />
-        <GradientStop Color="#008B96" Offset="1.0" />
-    </LinearGradientBrush>
-
-    <!-- 2. Surface, Border & Text Tokens -->
-    <SolidColorBrush x:Key="AppProofSurfaceBrush" Color="#183454" />
-    <SolidColorBrush x:Key="AppProofSubtleSurfaceBrush" Color="#122943" />
-    <SolidColorBrush x:Key="AppProofBorderBrush" Color="#2C5278" />
-    <SolidColorBrush x:Key="AppProofDividerBrush" Color="#234467" />
-    <SolidColorBrush x:Key="AppProofColumnSeparatorBrush" Color="#3F6E9A" />
-    <SolidColorBrush x:Key="AppProofIconBadgeBgBrush" Color="#28D8F3FF" />
-    <SolidColorBrush x:Key="AppProofTextPrimaryBrush" Color="#ECF5FC" />
-    <SolidColorBrush x:Key="AppProofTextSecondaryBrush" Color="#A6C4DF" />
-    <SolidColorBrush x:Key="AppProofTextMutedBrush" Color="#7BA0C2" />
-    <SolidColorBrush x:Key="AppProofTextOnAccentBrush" Color="#FFFFFF" />
-
-    <!-- 3. Brand Accents -->
-    <SolidColorBrush x:Key="AppProofPrimaryBlueBrush" Color="#5BB4FF" />
-    <SolidColorBrush x:Key="AppProofAccentTealBrush" Color="#22D6CB" />
-    <SolidColorBrush x:Key="AppProofAccentBrightBrush" Color="#1ECDC2" />
-    <SolidColorBrush x:Key="AppProofAccentSoftBrush" Color="#16445A" />
-    <SolidColorBrush x:Key="AppProofAccentBorderBrush" Color="#2AB9BE" />
-
-    <!-- 4. Interactive Button, Tab & Table States -->
-    <SolidColorBrush x:Key="AppProofButtonBgBrush" Color="#1E3E63" />
-    <SolidColorBrush x:Key="AppProofButtonHoverBgBrush" Color="#264E7A" />
-    <SolidColorBrush x:Key="AppProofButtonPressedBgBrush" Color="#183454" />
-    <SolidColorBrush x:Key="AppProofHeaderTintBrush" Color="#143254" />
-    <SolidColorBrush x:Key="AppProofHeaderHoverBrush" Color="#1C426D" />
-    <SolidColorBrush x:Key="AppProofRowHoverBrush" Color="#1F4267" />
-    <SolidColorBrush x:Key="AppProofRowSelectedBrush" Color="#1C5476" />
-
-    <!-- 5. Semantic Status & Badge Tokens -->
-    <SolidColorBrush x:Key="AppProofSuccessBrush" Color="#22D6CB" />
-    <SolidColorBrush x:Key="AppProofSuccessBgBrush" Color="#183F4B" />
-    <SolidColorBrush x:Key="AppProofInfoBrush" Color="#5BB4FF" />
-    <SolidColorBrush x:Key="AppProofInfoBgBrush" Color="#17324F" />
-    <SolidColorBrush x:Key="AppProofWarningBrush" Color="#F5B951" />
-    <SolidColorBrush x:Key="AppProofWarningBgBrush" Color="#3E3319" />
-    <SolidColorBrush x:Key="AppProofDangerBrush" Color="#FF7B7B" />
-    <SolidColorBrush x:Key="AppProofDangerBgBrush" Color="#44212B" />
-
-    <!-- 6. Crisp Windows 11 Segoe Fluent Icons Glyphs (zero emojis) -->
+    <!-- 1. Crisp Windows 11 Segoe Fluent Icons Glyphs (zero emojis) -->
     <Style x:Key="FluentGlyphStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
         <Setter Property="FontSize" Value="13" />
@@ -85,16 +19,16 @@
         <Setter Property="TextAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Margin" Value="0,0,6,0" />
-        <Setter Property="Foreground" Value="{StaticResource AppProofPrimaryBlueBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProofPrimaryBlueBrush}" />
         <Setter Property="IsHitTestVisible" Value="False" />
     </Style>
 
     <Style x:Key="FluentGlyphTealStyle" TargetType="TextBlock" BasedOn="{StaticResource FluentGlyphStyle}">
-        <Setter Property="Foreground" Value="{StaticResource AppProofAccentTealBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProofAccentTealBrush}" />
     </Style>
 
     <Style x:Key="FluentGlyphOnAccentStyle" TargetType="TextBlock" BasedOn="{StaticResource FluentGlyphStyle}">
-        <Setter Property="Foreground" Value="{StaticResource AppProofTextOnAccentBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProofTextOnAccentBrush}" />
     </Style>
 
     <!-- 7. Shared Status Badges, Pills, Cards & Search Inputs -->
@@ -107,23 +41,23 @@
     </Style>
 
     <Style x:Key="AppProofSuccessBadgeStyle" TargetType="Border" BasedOn="{StaticResource AppProofStatusBadgeBaseStyle}">
-        <Setter Property="Background" Value="{StaticResource AppProofSuccessBgBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource AppProofSuccessBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AppProofSuccessBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppProofSuccessBrush}" />
     </Style>
 
     <Style x:Key="AppProofInfoBadgeStyle" TargetType="Border" BasedOn="{StaticResource AppProofStatusBadgeBaseStyle}">
-        <Setter Property="Background" Value="{StaticResource AppProofInfoBgBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource AppProofInfoBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AppProofInfoBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppProofInfoBrush}" />
     </Style>
 
     <Style x:Key="AppProofWarningBadgeStyle" TargetType="Border" BasedOn="{StaticResource AppProofStatusBadgeBaseStyle}">
-        <Setter Property="Background" Value="{StaticResource AppProofWarningBgBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource AppProofWarningBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AppProofWarningBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppProofWarningBrush}" />
     </Style>
 
     <Style x:Key="AppProofDangerBadgeStyle" TargetType="Border" BasedOn="{StaticResource AppProofStatusBadgeBaseStyle}">
-        <Setter Property="Background" Value="{StaticResource AppProofDangerBgBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource AppProofDangerBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AppProofDangerBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppProofDangerBrush}" />
     </Style>
 
     <Style x:Key="AppProofStatusBadgeGlyphStyle" TargetType="TextBlock">
@@ -140,8 +74,8 @@
     </Style>
 
     <Style x:Key="AppProofFilterPillStyle" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource AppProofAccentSoftBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource AppProofBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AppProofAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppProofBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="5" />
         <Setter Property="Padding" Value="10,4" />
@@ -150,14 +84,14 @@
 
     <Style x:Key="AppProofAdminBadgeStyle" TargetType="Border">
         <Setter Property="CornerRadius" Value="6" />
-        <Setter Property="Background" Value="{StaticResource AppProofAccentSoftBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource AppProofAccentBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AppProofAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppProofAccentBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
 
     <Style x:Key="AppProofTableActionBarBorderStyle" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource AppProofHeaderTintBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource AppProofDividerBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AppProofHeaderTintBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppProofDividerBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Padding" Value="10,8" />
     </Style>
@@ -166,10 +100,10 @@
         <Setter Property="Height" Value="34" />
         <Setter Property="Padding" Value="30,0,30,0" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Background" Value="{StaticResource AppProofSubtleSurfaceBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource AppProofTextPrimaryBrush}" />
-        <Setter Property="CaretBrush" Value="{StaticResource AppProofAccentTealBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource AppProofBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AppProofSubtleSurfaceBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProofTextPrimaryBrush}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource AppProofAccentTealBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppProofBorderBrush}" />
     </Style>
 
     <!-- 8. Fixed-Position Toolbar & Accent Buttons (smooth hover, zero pixel shift) -->
@@ -179,9 +113,9 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Background" Value="{StaticResource AppProofButtonBgBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource AppProofTextPrimaryBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource AppProofBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AppProofButtonBgBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProofTextPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppProofBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
@@ -198,12 +132,12 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="RootBorder" Property="Background" Value="{StaticResource AppProofButtonHoverBgBrush}" />
-                            <Setter TargetName="RootBorder" Property="BorderBrush" Value="{StaticResource AppProofAccentBorderBrush}" />
+                            <Setter TargetName="RootBorder" Property="Background" Value="{DynamicResource AppProofButtonHoverBgBrush}" />
+                            <Setter TargetName="RootBorder" Property="BorderBrush" Value="{DynamicResource AppProofAccentBorderBrush}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="RootBorder" Property="Background" Value="{StaticResource AppProofButtonPressedBgBrush}" />
-                            <Setter TargetName="RootBorder" Property="BorderBrush" Value="{StaticResource AppProofAccentTealBrush}" />
+                            <Setter TargetName="RootBorder" Property="Background" Value="{DynamicResource AppProofButtonPressedBgBrush}" />
+                            <Setter TargetName="RootBorder" Property="BorderBrush" Value="{DynamicResource AppProofAccentTealBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="RootBorder" Property="Opacity" Value="0.42" />
@@ -220,13 +154,13 @@
         <Setter Property="Padding" Value="9,0,7,0" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="FontSize" Value="11.5" />
-        <Setter Property="Background" Value="{StaticResource AppProofSubtleSurfaceBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource AppProofTextSecondaryBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AppProofSubtleSurfaceBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProofTextSecondaryBrush}" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsPinned}" Value="True">
-                <Setter Property="Background" Value="{StaticResource AppProofAccentSoftBrush}" />
-                <Setter Property="BorderBrush" Value="{StaticResource AppProofAccentBorderBrush}" />
-                <Setter Property="Foreground" Value="{StaticResource AppProofAccentTealBrush}" />
+                <Setter Property="Background" Value="{DynamicResource AppProofAccentSoftBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource AppProofAccentBorderBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource AppProofAccentTealBrush}" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
@@ -237,9 +171,9 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Background" Value="{StaticResource AppProofButtonGradientBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource AppProofTextOnAccentBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource AppProofAccentBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AppProofButtonGradientBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProofTextOnAccentBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppProofAccentBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -257,10 +191,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="RootBorder" Property="Background" Value="{StaticResource AppProofButtonHoverGradientBrush}" />
+                            <Setter TargetName="RootBorder" Property="Background" Value="{DynamicResource AppProofButtonHoverGradientBrush}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="RootBorder" Property="Background" Value="{StaticResource AppProofButtonPressedGradientBrush}" />
+                            <Setter TargetName="RootBorder" Property="Background" Value="{DynamicResource AppProofButtonPressedGradientBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="RootBorder" Property="Opacity" Value="0.40" />
@@ -283,16 +217,16 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="Margin" Value="10,0" />
-        <Setter Property="Foreground" Value="{StaticResource AppProofTextPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProofTextPrimaryBrush}" />
     </Style>
 
     <Style x:Key="DataGridNewVersionTextStyle" TargetType="TextBlock" BasedOn="{StaticResource DataGridCellTextStyle}">
-        <Setter Property="Foreground" Value="{StaticResource AppProofAccentTealBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProofAccentTealBrush}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
     <Style x:Key="DataGridMutedTextStyle" TargetType="TextBlock" BasedOn="{StaticResource DataGridCellTextStyle}">
-        <Setter Property="Foreground" Value="{StaticResource AppProofTextSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProofTextSecondaryBrush}" />
     </Style>
 
     <Style x:Key="DataGridCenteredTextStyle" TargetType="TextBlock" BasedOn="{StaticResource DataGridCellTextStyle}">
@@ -315,13 +249,13 @@
         <Setter Property="ToolTip" Value="{Binding StatusTooltip}" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static models:HistoryStatusKind.Succeeded}">
-                <Setter Property="Foreground" Value="{StaticResource AppProofSuccessBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource AppProofSuccessBrush}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static models:HistoryStatusKind.RebootRequired}">
-                <Setter Property="Foreground" Value="{StaticResource AppProofWarningBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource AppProofWarningBrush}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static models:HistoryStatusKind.Failed}">
-                <Setter Property="Foreground" Value="{StaticResource AppProofDangerBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource AppProofDangerBrush}" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
@@ -340,12 +274,12 @@
     </Style>
 
     <Style x:Key="AppProofDataGridColumnHeaderStyle" TargetType="DataGridColumnHeader">
-        <Setter Property="Background" Value="{StaticResource AppProofHeaderTintBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource AppProofTextPrimaryBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AppProofHeaderTintBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProofTextPrimaryBrush}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Padding" Value="10,9" />
-        <Setter Property="BorderBrush" Value="{StaticResource AppProofBorderBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppProofBorderBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -366,13 +300,13 @@
                                 Width="1"
                                 HorizontalAlignment="Right"
                                 Margin="0,5,0,6"
-                                Background="{StaticResource AppProofColumnSeparatorBrush}"
+                                Background="{DynamicResource AppProofColumnSeparatorBrush}"
                                 IsHitTestVisible="False" />
                         <Border x:Name="LeftHoverSeparator"
                                 Width="2"
                                 HorizontalAlignment="Left"
                                 Margin="0,5,0,6"
-                                Background="{StaticResource AppProofAccentTealBrush}"
+                                Background="{DynamicResource AppProofAccentTealBrush}"
                                 Visibility="Collapsed"
                                 IsHitTestVisible="False" />
                         <Thumb x:Name="PART_LeftHeaderGripper"
@@ -384,16 +318,16 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="HeaderBorder" Property="Background" Value="{StaticResource AppProofHeaderHoverBrush}" />
-                            <Setter TargetName="RightSeparator" Property="Background" Value="{StaticResource AppProofAccentBorderBrush}" />
+                            <Setter TargetName="HeaderBorder" Property="Background" Value="{DynamicResource AppProofHeaderHoverBrush}" />
+                            <Setter TargetName="RightSeparator" Property="Background" Value="{DynamicResource AppProofAccentBorderBrush}" />
                         </Trigger>
                         <Trigger SourceName="PART_RightHeaderGripper" Property="IsMouseOver" Value="True">
                             <Setter TargetName="RightSeparator" Property="Width" Value="2" />
-                            <Setter TargetName="RightSeparator" Property="Background" Value="{StaticResource AppProofAccentTealBrush}" />
+                            <Setter TargetName="RightSeparator" Property="Background" Value="{DynamicResource AppProofAccentTealBrush}" />
                         </Trigger>
                         <Trigger SourceName="PART_RightHeaderGripper" Property="IsDragging" Value="True">
                             <Setter TargetName="RightSeparator" Property="Width" Value="2" />
-                            <Setter TargetName="RightSeparator" Property="Background" Value="{StaticResource AppProofAccentTealBrush}" />
+                            <Setter TargetName="RightSeparator" Property="Background" Value="{DynamicResource AppProofAccentTealBrush}" />
                         </Trigger>
                         <Trigger SourceName="PART_LeftHeaderGripper" Property="IsMouseOver" Value="True">
                             <Setter TargetName="LeftHoverSeparator" Property="Visibility" Value="Visible" />
@@ -415,7 +349,7 @@
 
     <Style x:Key="AppProofDataGridCellStyle" TargetType="DataGridCell">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource AppProofTextPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProofTextPrimaryBrush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
@@ -430,14 +364,14 @@
         <Style.Triggers>
             <Trigger Property="IsSelected" Value="True">
                 <Setter Property="Background" Value="Transparent" />
-                <Setter Property="Foreground" Value="{StaticResource AppProofTextPrimaryBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource AppProofTextPrimaryBrush}" />
             </Trigger>
         </Style.Triggers>
     </Style>
 
     <Style x:Key="AppProofDataGridRowStyle" TargetType="DataGridRow">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource AppProofTextPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProofTextPrimaryBrush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -445,8 +379,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="DataGridRow">
                     <Border x:Name="DGR_Border"
-                            Background="{StaticResource AppProofSurfaceBrush}"
-                            BorderBrush="{StaticResource AppProofDividerBrush}"
+                            Background="Transparent"
+                            BorderBrush="{DynamicResource AppProofDividerBrush}"
                             BorderThickness="0,0,0,1"
                             SnapsToDevicePixels="True">
                         <Grid>
@@ -456,7 +390,7 @@
                                     CornerRadius="1.5"
                                     HorizontalAlignment="Left"
                                     VerticalAlignment="Center"
-                                    Background="{StaticResource AppProofGradientBrush}"
+                                    Background="{DynamicResource AppProofGradientBrush}"
                                     Visibility="Collapsed" />
                             <DataGridCellsPresenter ItemsPanel="{TemplateBinding ItemsPanel}"
                                                     SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
@@ -464,10 +398,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="DGR_Border" Property="Background" Value="{StaticResource AppProofRowHoverBrush}" />
+                            <Setter TargetName="DGR_Border" Property="Background" Value="{DynamicResource AppProofRowHoverBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="DGR_Border" Property="Background" Value="{StaticResource AppProofRowSelectedBrush}" />
+                            <Setter TargetName="DGR_Border" Property="Background" Value="{DynamicResource AppProofRowSelectedBrush}" />
                             <Setter TargetName="SelectionPill" Property="Visibility" Value="Visible" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -477,8 +411,8 @@
     </Style>
 
     <Style x:Key="AppProofDataGridStyle" TargetType="DataGrid">
-        <Setter Property="Background" Value="{StaticResource AppProofSurfaceBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource AppProofTextPrimaryBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProofTextPrimaryBrush}" />
         <Setter Property="RowBackground" Value="Transparent" />
         <Setter Property="AlternatingRowBackground" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
@@ -502,10 +436,10 @@
     <!-- 10. Progress Bars (width-independent full-span relative animation) -->
     <Style x:Key="AppProofProgressBarStyle" TargetType="ProgressBar">
         <Setter Property="Height" Value="14" />
-        <Setter Property="Background" Value="{StaticResource AppProofSubtleSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource AppProofBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AppProofSubtleSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppProofBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Foreground" Value="{StaticResource AppProofGradientBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProofGradientBrush}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ProgressBar">
@@ -571,10 +505,10 @@
 
     <Style x:Key="AppProofInlineProgressBarStyle" TargetType="ProgressBar">
         <Setter Property="Height" Value="8" />
-        <Setter Property="Background" Value="{StaticResource AppProofSubtleSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource AppProofBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AppProofSubtleSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppProofBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Foreground" Value="{StaticResource AppProofGradientBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProofGradientBrush}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ProgressBar">
@@ -642,7 +576,7 @@
     <Style x:Key="BottomLogExpanderStyle" TargetType="Expander">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Foreground" Value="{StaticResource AppProofTextPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProofTextPrimaryBrush}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Expander">
@@ -679,15 +613,15 @@
                                                        Text="&#xE70E;"
                                                        FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                                        FontSize="11"
-                                                       Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                                       Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                                        VerticalAlignment="Center"
                                                        Margin="12,0,2,0" />
                                         </Grid>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="HeaderBorder" Property="Background" Value="{StaticResource AppProofButtonBgBrush}" />
-                                            <Setter TargetName="ChevronGlyph" Property="Foreground" Value="{StaticResource AppProofAccentTealBrush}" />
+                                            <Setter TargetName="HeaderBorder" Property="Background" Value="{DynamicResource AppProofButtonBgBrush}" />
+                                            <Setter TargetName="ChevronGlyph" Property="Foreground" Value="{DynamicResource AppProofAccentTealBrush}" />
                                         </Trigger>
                                         <Trigger Property="IsChecked" Value="True">
                                             <Setter TargetName="ChevronGlyph" Property="Text" Value="&#xE70D;" />
@@ -732,8 +666,8 @@
                                     IsItemsHost="True"
                                     Margin="0,0,0,10" />
                         <Border Grid.Row="1"
-                                Background="{StaticResource AppProofSurfaceBrush}"
-                                BorderBrush="{StaticResource AppProofBorderBrush}"
+                                Background="{DynamicResource AppProofSurfaceBrush}"
+                                BorderBrush="{DynamicResource AppProofBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="8"
                                 Padding="12">
@@ -750,15 +684,15 @@
         <Setter Property="Height" Value="34" />
         <Setter Property="Padding" Value="16,0" />
         <Setter Property="Margin" Value="0,0,8,0" />
-        <Setter Property="Foreground" Value="{StaticResource AppProofTextSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppProofTextSecondaryBrush}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
                     <Border x:Name="TabBorder"
-                            Background="{StaticResource AppProofSurfaceBrush}"
-                            BorderBrush="{StaticResource AppProofBorderBrush}"
+                            Background="{DynamicResource AppProofSurfaceBrush}"
+                            BorderBrush="{DynamicResource AppProofBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="6"
                             Padding="{TemplateBinding Padding}"
@@ -770,14 +704,14 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Foreground" Value="{StaticResource AppProofTextPrimaryBrush}" />
-                            <Setter TargetName="TabBorder" Property="Background" Value="{StaticResource AppProofRowHoverBrush}" />
-                            <Setter TargetName="TabBorder" Property="BorderBrush" Value="{StaticResource AppProofAccentBorderBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource AppProofTextPrimaryBrush}" />
+                            <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource AppProofRowHoverBrush}" />
+                            <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource AppProofAccentBorderBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Foreground" Value="{StaticResource AppProofTextPrimaryBrush}" />
-                            <Setter TargetName="TabBorder" Property="Background" Value="{StaticResource AppProofRowSelectedBrush}" />
-                            <Setter TargetName="TabBorder" Property="BorderBrush" Value="{StaticResource AppProofAccentTealBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource AppProofTextPrimaryBrush}" />
+                            <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource AppProofRowSelectedBrush}" />
+                            <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource AppProofAccentTealBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

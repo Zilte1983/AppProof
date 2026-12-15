@@ -28,6 +28,7 @@ public partial class BackupWindow : Window
     public BackupWindow(BackupViewModel viewModel, bool autoScanOnLoad = true, string? defaultBackupFolder = null)
     {
         InitializeComponent();
+        ThemeService.Instance.AttachWindow(this);
         _viewModel = viewModel;
         _autoScanOnLoad = autoScanOnLoad;
         _defaultBackupFolder = defaultBackupFolder;

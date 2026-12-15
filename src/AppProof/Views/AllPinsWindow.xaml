@@ -7,18 +7,18 @@
         Height="480"
         MinWidth="680"
         MinHeight="380"
-        Background="{StaticResource AppProofWindowBackgroundBrush}"
-        Foreground="{StaticResource AppProofTextPrimaryBrush}"
+        Background="{DynamicResource AppProofWindowChromeBackgroundBrush}"
+        Foreground="{DynamicResource AppProofTextPrimaryBrush}"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
         Icon="pack://application:,,,/AppProof;component/Assets/app.ico">
-    <Grid Background="{StaticResource AppProofWindowBackgroundBrush}">
+    <Grid Background="{DynamicResource AppProofWindowBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="3" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="{StaticResource AppProofGradientBrush}" />
+        <Border Grid.Row="0" Background="{DynamicResource AppProofGradientBrush}" />
 
         <Grid Grid.Row="1" Margin="16">
             <Grid.RowDefinitions>
@@ -38,9 +38,9 @@
                     <TextBlock Text="{helpers:Tr AllPins_HeaderTitle}"
                                FontSize="16"
                                FontWeight="SemiBold"
-                               Foreground="{StaticResource AppProofTextPrimaryBrush}" />
+                               Foreground="{DynamicResource AppProofTextPrimaryBrush}" />
                     <TextBlock Text="{helpers:Tr AllPins_HeaderSubtitle}"
-                               Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                               Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                Margin="0,2,0,0" />
                 </StackPanel>
 
@@ -57,9 +57,9 @@
 
             <!-- Pins DataGrid -->
             <Border Grid.Row="1"
-                    Background="{StaticResource AppProofSurfaceBrush}"
+                    Background="{DynamicResource AppProofSurfaceBrush}"
                     BorderThickness="1"
-                    BorderBrush="{StaticResource AppProofBorderBrush}"
+                    BorderBrush="{DynamicResource AppProofBorderBrush}"
                     CornerRadius="8"
                     ClipToBounds="True">
                 <Grid>
@@ -121,7 +121,7 @@
                                Visibility="{Binding HasNoPins, Converter={StaticResource BoolToVisibility}}"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"
-                               Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                               Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                IsHitTestVisible="False" />
                 </Grid>
             </Border>
@@ -137,7 +137,7 @@
                            Text="{Binding StatusText}"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"
-                           Foreground="{StaticResource AppProofTextSecondaryBrush}" />
+                           Foreground="{DynamicResource AppProofTextSecondaryBrush}" />
 
                 <Button Grid.Column="1"
                         Width="96"

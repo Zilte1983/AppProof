@@ -7,18 +7,18 @@
         Height="560"
         MinWidth="840"
         MinHeight="440"
-        Background="{StaticResource AppProofWindowBackgroundBrush}"
-        Foreground="{StaticResource AppProofTextPrimaryBrush}"
+        Background="{DynamicResource AppProofWindowChromeBackgroundBrush}"
+        Foreground="{DynamicResource AppProofTextPrimaryBrush}"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
         Icon="pack://application:,,,/AppProof;component/Assets/app.ico">
-    <Grid Background="{StaticResource AppProofWindowBackgroundBrush}">
+    <Grid Background="{DynamicResource AppProofWindowBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="3" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="{StaticResource AppProofGradientBrush}" />
+        <Border Grid.Row="0" Background="{DynamicResource AppProofGradientBrush}" />
 
         <Grid Grid.Row="1" Margin="16">
             <Grid.RowDefinitions>
@@ -34,9 +34,9 @@
                 <TextBlock Text="{helpers:Tr History_HeaderTitle}"
                            FontSize="16"
                            FontWeight="SemiBold"
-                           Foreground="{StaticResource AppProofTextPrimaryBrush}" />
+                           Foreground="{DynamicResource AppProofTextPrimaryBrush}" />
                 <TextBlock Text="{helpers:Tr History_HeaderSubtitle}"
-                           Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                           Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                            Margin="0,2,0,0" />
             </StackPanel>
 
@@ -57,7 +57,7 @@
                     <TextBlock Text="&#xE721;"
                                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                FontSize="13"
-                               Foreground="{StaticResource AppProofAccentTealBrush}"
+                               Foreground="{DynamicResource AppProofAccentTealBrush}"
                                Margin="10,0,0,0"
                                HorizontalAlignment="Left"
                                VerticalAlignment="Center"
@@ -65,7 +65,7 @@
                     <TextBlock Text="{helpers:Tr History_SearchPlaceholder}"
                                Margin="32,0,32,0"
                                VerticalAlignment="Center"
-                               Foreground="{StaticResource AppProofTextMutedBrush}"
+                               Foreground="{DynamicResource AppProofTextMutedBrush}"
                                IsHitTestVisible="False">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -92,7 +92,7 @@
                         <TextBlock Text="&#xE711;"
                                    FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                    FontSize="10"
-                                   Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                   Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                    VerticalAlignment="Center"
                                    HorizontalAlignment="Center" />
                     </Button>
@@ -136,7 +136,7 @@
                                     VerticalAlignment="Center">
                             <TextBlock Text="&#xE83D;" Style="{StaticResource FluentGlyphTealStyle}" />
                             <TextBlock Text="{helpers:Tr Common_AdminBadge}"
-                                       Foreground="{StaticResource AppProofAccentTealBrush}"
+                                       Foreground="{DynamicResource AppProofAccentTealBrush}"
                                        FontWeight="SemiBold"
                                        VerticalAlignment="Center" />
                         </StackPanel>
@@ -157,9 +157,9 @@
 
             <!-- History DataGrid -->
             <Border Grid.Row="2"
-                    Background="{StaticResource AppProofSurfaceBrush}"
+                    Background="{DynamicResource AppProofSurfaceBrush}"
                     BorderThickness="1"
-                    BorderBrush="{StaticResource AppProofBorderBrush}"
+                    BorderBrush="{DynamicResource AppProofBorderBrush}"
                     CornerRadius="8"
                     ClipToBounds="True">
                 <Grid>
@@ -230,14 +230,14 @@
                                Visibility="{Binding HasNoEntries, Converter={StaticResource BoolToVisibility}}"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"
-                               Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                               Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                IsHitTestVisible="False" />
 
                     <TextBlock Text="{helpers:Tr History_NoSearchResults}"
                                Visibility="{Binding HasNoSearchResults, Converter={StaticResource BoolToVisibility}}"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"
-                               Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                               Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                IsHitTestVisible="False" />
                 </Grid>
             </Border>
@@ -294,7 +294,7 @@
                            Margin="14,0"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"
-                           Foreground="{StaticResource AppProofTextSecondaryBrush}" />
+                           Foreground="{DynamicResource AppProofTextSecondaryBrush}" />
 
                 <Button Grid.Column="4"
                         Width="96"

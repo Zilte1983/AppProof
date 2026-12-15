@@ -22,6 +22,7 @@ public partial class MainWindow : Window
         bool openBackupOnStartup = false)
     {
         InitializeComponent();
+        ThemeService.Instance.AttachWindow(this);
         _viewModel = viewModel;
         _openedFromToast = openedFromToast;
         _openHistoryOnStartup = openHistoryOnStartup;
@@ -212,16 +213,16 @@ public partial class MainWindow : Window
 
     private static TextBlock CreateFluentMenuIcon(string glyph, string brushResourceKey)
     {
-        var brush = Application.Current?.TryFindResource(brushResourceKey) as Brush ?? Brushes.White;
-        return new TextBlock
+        var icon = new TextBlock
         {
             Text = glyph,
             FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
             FontSize = 12,
-            Foreground = brush,
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center
         };
+        icon.SetResourceReference(TextBlock.ForegroundProperty, brushResourceKey);
+        return icon;
     }
 
     private void AllPinsButton_Click(object sender, RoutedEventArgs e)

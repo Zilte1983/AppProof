@@ -20,6 +20,22 @@ public sealed class LanguageOption : ViewModelBase
     public void RefreshLabel() => OnPropertyChanged(nameof(Label));
 }
 
+public sealed class ThemeOption : ViewModelBase
+{
+    private readonly string _resourceKey;
+
+    public ThemeOption(AppTheme theme, string resourceKey)
+    {
+        Theme = theme;
+        _resourceKey = resourceKey;
+    }
+
+    public AppTheme Theme { get; }
+    public string Label => Loc.Get(_resourceKey);
+
+    public void RefreshLabel() => OnPropertyChanged(nameof(Label));
+}
+
 public sealed class SettingsViewModel : ViewModelBase
 {
     private readonly SettingsService _settingsService;
@@ -29,6 +45,7 @@ public sealed class SettingsViewModel : ViewModelBase
     private readonly Action _requestAppShutdown;
 
     private AppLanguage _selectedLanguage;
+    private AppTheme _selectedTheme;
     private bool _autoCheckAppUpdates;
     private bool _isCheckingAppUpdate;
     private bool _isDownloadingAppUpdate;
@@ -50,6 +67,14 @@ public sealed class SettingsViewModel : ViewModelBase
         _onAppUpdateFound = onAppUpdateFound;
         _requestAppShutdown = requestAppShutdown ?? (() => Application.Current?.Shutdown());
 
+        ThemeOptions =
+        [
+            new ThemeOption(AppTheme.OceanDark, "Settings_ThemeOceanDark"),
+            new ThemeOption(AppTheme.OceanGlass, "Settings_ThemeOceanGlass"),
+            new ThemeOption(AppTheme.MidnightObsidian, "Settings_ThemeMidnightObsidian"),
+            new ThemeOption(AppTheme.CrystalLight, "Settings_ThemeCrystalLight")
+        ];
+
         LanguageOptions =
         [
             new LanguageOption(AppLanguage.Auto, "Settings_LanguageAuto"),
@@ -57,6 +82,7 @@ public sealed class SettingsViewModel : ViewModelBase
             new LanguageOption(AppLanguage.English, "Settings_LanguageEnglish")
         ];
 
+        _selectedTheme = Enum.IsDefined(settings.Theme) ? settings.Theme : AppTheme.OceanDark;
         _selectedLanguage = settings.Language;
         _autoCheckAppUpdates = settings.AutoCheckAppUpdates;
         _detectedAppUpdate = initialAppUpdate;
@@ -67,6 +93,22 @@ public sealed class SettingsViewModel : ViewModelBase
         OpenAppReleasePageCommand = new RelayCommand(OpenAppReleasePage);
 
         LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
+    }
+
+    public IReadOnlyList<ThemeOption> ThemeOptions { get; }
+
+    public AppTheme SelectedTheme
+    {
+        get => _selectedTheme;
+        set
+        {
+            if (SetProperty(ref _selectedTheme, value))
+            {
+                _settings.Theme = value;
+                _settingsService.SaveSettings(_settings);
+                ThemeService.Instance.SetTheme(value);
+            }
+        }
     }
 
     public IReadOnlyList<LanguageOption> LanguageOptions { get; }
@@ -248,6 +290,11 @@ public sealed class SettingsViewModel : ViewModelBase
 
     private void OnLanguageChanged(object? sender, EventArgs e)
     {
+        foreach (var option in ThemeOptions)
+        {
+            option.RefreshLabel();
+        }
+
         foreach (var option in LanguageOptions)
         {
             option.RefreshLabel();

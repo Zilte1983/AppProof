@@ -14,6 +14,7 @@ public partial class ScheduleWindow : Window
     public ScheduleWindow(ScheduleViewModel viewModel, bool autoLoadOnLoaded = true)
     {
         InitializeComponent();
+        ThemeService.Instance.AttachWindow(this);
         _viewModel = viewModel;
         _autoLoadOnLoaded = autoLoadOnLoaded;
         DataContext = _viewModel;

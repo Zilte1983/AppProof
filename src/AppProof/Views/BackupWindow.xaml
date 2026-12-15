@@ -8,18 +8,18 @@
         Height="690"
         MinWidth="920"
         MinHeight="560"
-        Background="{StaticResource AppProofWindowBackgroundBrush}"
-        Foreground="{StaticResource AppProofTextPrimaryBrush}"
+        Background="{DynamicResource AppProofWindowChromeBackgroundBrush}"
+        Foreground="{DynamicResource AppProofTextPrimaryBrush}"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
         Icon="pack://application:,,,/AppProof;component/Assets/app.ico">
-    <Grid Background="{StaticResource AppProofWindowBackgroundBrush}">
+    <Grid Background="{DynamicResource AppProofWindowBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="3" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="{StaticResource AppProofGradientBrush}" />
+        <Border Grid.Row="0" Background="{DynamicResource AppProofGradientBrush}" />
 
         <Grid Grid.Row="1" Margin="16">
             <Grid.RowDefinitions>
@@ -36,9 +36,9 @@
                 <TextBlock Text="{helpers:Tr Backup_HeaderTitle}"
                            FontSize="16"
                            FontWeight="SemiBold"
-                           Foreground="{StaticResource AppProofTextPrimaryBrush}" />
+                           Foreground="{DynamicResource AppProofTextPrimaryBrush}" />
                 <TextBlock Text="{Binding SourceSummaryText}"
-                           Foreground="{StaticResource AppProofAccentTealBrush}"
+                           Foreground="{DynamicResource AppProofAccentTealBrush}"
                            FontWeight="SemiBold"
                            Margin="0,3,0,0" />
             </StackPanel>
@@ -76,7 +76,7 @@
                     <TextBlock Text="&#xE721;"
                                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                FontSize="13"
-                               Foreground="{StaticResource AppProofAccentTealBrush}"
+                               Foreground="{DynamicResource AppProofAccentTealBrush}"
                                Margin="10,0,0,0"
                                HorizontalAlignment="Left"
                                VerticalAlignment="Center"
@@ -84,7 +84,7 @@
                     <TextBlock Text="{helpers:Tr Backup_SearchPlaceholder}"
                                Margin="32,0,32,0"
                                VerticalAlignment="Center"
-                               Foreground="{StaticResource AppProofTextMutedBrush}"
+                               Foreground="{DynamicResource AppProofTextMutedBrush}"
                                IsHitTestVisible="False">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -111,7 +111,7 @@
                         <TextBlock Text="&#xE711;"
                                    FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                    FontSize="10"
-                                   Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                   Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                    VerticalAlignment="Center"
                                    HorizontalAlignment="Center" />
                     </Button>
@@ -156,20 +156,20 @@
 
                 <CheckBox Grid.Column="0"
                           Content="{helpers:Tr Backup_HideSystemComponents}"
-                          Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                          Foreground="{DynamicResource AppProofTextPrimaryBrush}"
                           IsChecked="{Binding HideSystemComponents}"
                           VerticalAlignment="Center" />
 
                 <CheckBox Grid.Column="2"
                           Content="{helpers:Tr Backup_IncludeVersions}"
-                          Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                          Foreground="{DynamicResource AppProofTextPrimaryBrush}"
                           IsChecked="{Binding IncludeVersions}"
                           ToolTip="{helpers:Tr Backup_IncludeVersionsTooltip}"
                           VerticalAlignment="Center" />
 
                 <Border Grid.Column="4" Style="{StaticResource AppProofFilterPillStyle}">
                     <TextBlock Text="{Binding FilterSummaryText}"
-                               Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                               Foreground="{DynamicResource AppProofTextPrimaryBrush}"
                                FontWeight="SemiBold"
                                FontSize="12" />
                 </Border>
@@ -182,8 +182,8 @@
                 <!-- Tab 1: Automatisch herstellen (WinGet) -->
                 <TabItem Style="{StaticResource AppProofTabItemStyle}"
                          Header="{Binding WinGetTabHeader}">
-                    <Border Background="{StaticResource AppProofSubtleSurfaceBrush}"
-                            BorderBrush="{StaticResource AppProofDividerBrush}"
+                    <Border Background="{DynamicResource AppProofSubtleSurfaceBrush}"
+                            BorderBrush="{DynamicResource AppProofDividerBrush}"
                             BorderThickness="1"
                             CornerRadius="6"
                             ClipToBounds="True">
@@ -261,7 +261,7 @@
                                                         VerticalAlignment="Center">
                                                 <TextBlock Text="&#xE83D;" Style="{StaticResource FluentGlyphTealStyle}" />
                                                 <TextBlock Text="{helpers:Tr Common_AdminBadge}"
-                                                           Foreground="{StaticResource AppProofAccentTealBrush}"
+                                                           Foreground="{DynamicResource AppProofAccentTealBrush}"
                                                            FontWeight="SemiBold"
                                                            VerticalAlignment="Center" />
                                             </StackPanel>
@@ -361,7 +361,7 @@
                                                                    Margin="2,0">
                                                             <TextBlock.Style>
                                                                 <Style TargetType="TextBlock">
-                                                                    <Setter Property="Foreground" Value="{StaticResource AppProofTextSecondaryBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource AppProofTextSecondaryBrush}" />
                                                                     <Setter Property="Visibility" Value="Visible" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding RowVisualState}" Value="{x:Static models:BackupRowVisualState.Installing}">
@@ -399,7 +399,7 @@
                                                             <TextBlock Text="{Binding InstallPhaseText}"
                                                                        FontSize="10.5"
                                                                        FontWeight="SemiBold"
-                                                                       Foreground="{StaticResource AppProofAccentTealBrush}"
+                                                                       Foreground="{DynamicResource AppProofAccentTealBrush}"
                                                                        TextAlignment="Center"
                                                                        TextTrimming="CharacterEllipsis"
                                                                        Margin="0,0,0,3" />
@@ -432,10 +432,10 @@
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="&#xE73E;"
                                                                            Style="{StaticResource AppProofStatusBadgeGlyphStyle}"
-                                                                           Foreground="{StaticResource AppProofSuccessBrush}" />
+                                                                           Foreground="{DynamicResource AppProofSuccessBrush}" />
                                                                 <TextBlock Text="{helpers:Tr Backup_BadgeInstalled}"
                                                                            Style="{StaticResource AppProofStatusBadgeTextStyle}"
-                                                                           Foreground="{StaticResource AppProofSuccessBrush}" />
+                                                                           Foreground="{DynamicResource AppProofSuccessBrush}" />
                                                             </StackPanel>
                                                         </Border>
 
@@ -454,10 +454,10 @@
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="&#xE73E;"
                                                                            Style="{StaticResource AppProofStatusBadgeGlyphStyle}"
-                                                                           Foreground="{StaticResource AppProofInfoBrush}" />
+                                                                           Foreground="{DynamicResource AppProofInfoBrush}" />
                                                                 <TextBlock Text="{helpers:Tr Backup_BadgeAlreadyInstalled}"
                                                                            Style="{StaticResource AppProofStatusBadgeTextStyle}"
-                                                                           Foreground="{StaticResource AppProofInfoBrush}" />
+                                                                           Foreground="{DynamicResource AppProofInfoBrush}" />
                                                             </StackPanel>
                                                         </Border>
 
@@ -476,10 +476,10 @@
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="&#xE72C;"
                                                                            Style="{StaticResource AppProofStatusBadgeGlyphStyle}"
-                                                                           Foreground="{StaticResource AppProofWarningBrush}" />
+                                                                           Foreground="{DynamicResource AppProofWarningBrush}" />
                                                                 <TextBlock Text="{helpers:Tr Status_RebootNeededBadge}"
                                                                            Style="{StaticResource AppProofStatusBadgeTextStyle}"
-                                                                           Foreground="{StaticResource AppProofWarningBrush}" />
+                                                                           Foreground="{DynamicResource AppProofWarningBrush}" />
                                                             </StackPanel>
                                                         </Border>
 
@@ -498,10 +498,10 @@
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="&#xE783;"
                                                                            Style="{StaticResource AppProofStatusBadgeGlyphStyle}"
-                                                                           Foreground="{StaticResource AppProofDangerBrush}" />
+                                                                           Foreground="{DynamicResource AppProofDangerBrush}" />
                                                                 <TextBlock Text="{helpers:Tr Status_FailedBadge}"
                                                                            Style="{StaticResource AppProofStatusBadgeTextStyle}"
-                                                                           Foreground="{StaticResource AppProofDangerBrush}" />
+                                                                           Foreground="{DynamicResource AppProofDangerBrush}" />
                                                             </StackPanel>
                                                         </Border>
                                                     </Grid>
@@ -515,7 +515,7 @@
                                            Visibility="{Binding HasNoWinGetPackages, Converter={StaticResource BoolToVisibility}}"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"
-                                           Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                           Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                            IsHitTestVisible="False" />
                             </Grid>
                         </Grid>
@@ -533,13 +533,13 @@
 
                         <TextBlock Grid.Row="0"
                                    Text="{helpers:Tr Backup_ManualIntro}"
-                                   Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                   Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                    TextWrapping="Wrap"
                                    Margin="0,0,0,10" />
 
                         <Border Grid.Row="1"
-                                Background="{StaticResource AppProofSubtleSurfaceBrush}"
-                                BorderBrush="{StaticResource AppProofDividerBrush}"
+                                Background="{DynamicResource AppProofSubtleSurfaceBrush}"
+                                BorderBrush="{DynamicResource AppProofDividerBrush}"
                                 BorderThickness="1"
                                 CornerRadius="6"
                                 ClipToBounds="True">
@@ -563,7 +563,7 @@
 
                                         <CheckBox Grid.Column="0"
                                                   Content="{helpers:Tr Backup_HideDriverNoise}"
-                                                  Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                                  Foreground="{DynamicResource AppProofTextPrimaryBrush}"
                                                   IsChecked="{Binding HideDriverNoise}"
                                                   VerticalAlignment="Center" />
 
@@ -619,7 +619,7 @@
                                                Visibility="{Binding HasNoManualApps, Converter={StaticResource BoolToVisibility}}"
                                                HorizontalAlignment="Center"
                                                VerticalAlignment="Center"
-                                               Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                                               Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                                                IsHitTestVisible="False" />
                                 </Grid>
                             </Grid>
@@ -631,8 +631,8 @@
             <!-- Row 4: Expandable Live WinGet Log matching MainWindow -->
             <Border Grid.Row="4"
                     Margin="0,10,0,0"
-                    Background="{StaticResource AppProofSurfaceBrush}"
-                    BorderBrush="{StaticResource AppProofBorderBrush}"
+                    Background="{DynamicResource AppProofSurfaceBrush}"
+                    BorderBrush="{DynamicResource AppProofBorderBrush}"
                     BorderThickness="1"
                     CornerRadius="8">
                 <Expander x:Name="BackupLogExpander"
@@ -642,7 +642,7 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE756;" Style="{StaticResource FluentGlyphTealStyle}" />
                             <TextBlock Text="{helpers:Tr Common_LiveWinGetLog}"
-                                       Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                       Foreground="{DynamicResource AppProofTextPrimaryBrush}"
                                        VerticalAlignment="Center"
                                        FontWeight="SemiBold" />
                         </StackPanel>
@@ -659,9 +659,9 @@
                                  IsReadOnly="True"
                                  FontFamily="Cascadia Mono, Consolas"
                                  FontSize="11.5"
-                                 Background="{StaticResource AppProofSubtleSurfaceBrush}"
-                                 Foreground="{StaticResource AppProofTextPrimaryBrush}"
-                                 BorderBrush="{StaticResource AppProofBorderBrush}"
+                                 Background="{DynamicResource AppProofSubtleSurfaceBrush}"
+                                 Foreground="{DynamicResource AppProofTextPrimaryBrush}"
+                                 BorderBrush="{DynamicResource AppProofBorderBrush}"
                                  TextWrapping="NoWrap"
                                  VerticalScrollBarVisibility="Auto"
                                  HorizontalScrollBarVisibility="Auto"
@@ -702,7 +702,7 @@
 
                 <TextBlock Grid.Column="0"
                            Text="{Binding StatusMessage}"
-                           Foreground="{StaticResource AppProofTextSecondaryBrush}"
+                           Foreground="{DynamicResource AppProofTextSecondaryBrush}"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"
                            Margin="0,0,12,0" />
