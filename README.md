@@ -8,11 +8,25 @@ AppProof is designed with zero external UI libraries, multiple live-switching th
 
 ---
 
+## Themes
+
+Switch live across all open windows between **Ocean Dark**, **Ocean Glass (Frosted)** *(native Windows 11 Acrylic translucency + specular sheen)*, **Midnight Obsidian**, and **Crystal Light**:
+
+| Midnight Obsidian | Crystal Light |
+| :---: | :---: |
+| ![AppProof Midnight Obsidian](docs/screenshots/main-window-midnight.png) | ![AppProof Crystal Light](docs/screenshots/main-window-light.png) |
+
+---
+
 ## Screenshots
+
+| App List Backup & Selective Restore | Settings (Themes, Language & Self-Updates) |
+| :---: | :---: |
+| ![AppProof Backup & Restore](docs/screenshots/backup-window.png) | ![AppProof Settings](docs/screenshots/settings-window.png) |
 
 | Update History & Guided Rollback | Scheduled Background Checks & Automatic Backups |
 | :---: | :---: |
-| ![AppProof History & Rollback](docs/screenshots/history-window.png) | ![AppProof Schedule & Settings](docs/screenshots/schedule-window.png) |
+| ![AppProof History & Rollback](docs/screenshots/history-window.png) | ![AppProof Schedule](docs/screenshots/schedule-window.png) |
 
 ---
 
