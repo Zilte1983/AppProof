@@ -233,9 +233,9 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="12" />
-                        <ColumnDefinition Width="138" />
+                        <ColumnDefinition Width="168" />
                         <ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="142" />
+                        <ColumnDefinition Width="172" />
                         <ColumnDefinition Width="6" />
                         <ColumnDefinition Width="28" />
                     </Grid.ColumnDefinitions>
@@ -262,7 +262,7 @@
 
                     <Button x:Name="BannerOpenReleaseButton"
                             Grid.Column="3"
-                            Width="138"
+                            Width="168"
                             Height="30"
                             Style="{StaticResource FixedToolbarButtonStyle}"
                             Command="{Binding OpenAppReleaseCommand}">
@@ -274,7 +274,7 @@
 
                     <Button x:Name="BannerApplyUpdateButton"
                             Grid.Column="5"
-                            Width="142"
+                            Width="172"
                             Height="30"
                             Style="{StaticResource FixedAccentButtonStyle}"
                             Command="{Binding ApplyAppUpdateCommand}">
@@ -331,11 +331,11 @@
                                 Style="{StaticResource AppProofTableActionBarBorderStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="122" />
+                                    <ColumnDefinition Width="128" />
                                     <ColumnDefinition Width="8" />
                                     <ColumnDefinition Width="108" />
                                     <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="108" />
+                                    <ColumnDefinition Width="116" />
                                     <ColumnDefinition Width="8" />
                                     <ColumnDefinition Width="184" />
                                     <ColumnDefinition Width="8" />
@@ -344,7 +344,7 @@
 
                                 <Button x:Name="SelectAllTableButton"
                                         Grid.Column="0"
-                                        Width="122"
+                                        Width="128"
                                         Height="32"
                                         HorizontalAlignment="Left"
                                         Style="{StaticResource FixedToolbarButtonStyle}"
@@ -370,8 +370,8 @@
                                 </Button>
 
                                 <!-- Als Admin button (when standard user) or subtle Admin badge (when already elevated) -->
-                                <Grid Grid.Column="4" Width="108" Height="32">
-                                    <Button Width="108"
+                                <Grid Grid.Column="4" Width="116" Height="32">
+                                    <Button Width="116"
                                             Height="32"
                                             Command="{Binding RestartAsAdminCommand}"
                                             ToolTip="Herstart AppProof als Administrator voor updates die verhoogde rechten vereisen">

@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using AppProof.Models;
 using AppProof.Services;
 using AppProof.ViewModels;
@@ -31,7 +32,7 @@ public class Phase8SelfUpdateTests
         }
     }
 
-    private sealed class DummyProcessRunner : IProcessRunner
+    private sealed class DummyProcessRunner(Func<string, IReadOnlyList<string>, ProcessResult>? handler = null) : IProcessRunner
     {
         public Task<ProcessResult> RunAsync(
             string fileName,
@@ -39,7 +40,7 @@ public class Phase8SelfUpdateTests
             Action<string>? onOutputLine = null,
             bool killOnCancel = true,
             CancellationToken cancellationToken = default)
-            => Task.FromResult(new ProcessResult(0, string.Empty, string.Empty));
+            => Task.FromResult(handler?.Invoke(fileName, arguments) ?? new ProcessResult(0, string.Empty, string.Empty));
     }
 
     private sealed class BindingErrorTraceListener : TraceListener
@@ -620,46 +621,73 @@ public class Phase8SelfUpdateTests
                     Assert.Equal(Visibility.Collapsed, banner.Visibility);
                     Assert.Equal(Visibility.Visible, gearDot.Visibility);
 
-                    // Verify dedicated SettingsWindow renders AppProof-updates section cleanly without clipping
-                    var settingsVm = new SettingsViewModel(
-                        settingsService,
-                        mainVm.Settings,
-                        updateService,
-                        detected);
-
-                    var settingsWindow = new SettingsWindow(settingsVm)
+                    // Verify dedicated SettingsWindow renders AppProof-updates section cleanly without clipping in both Installed and Portable modes
+                    foreach (var simulateInstalled in new[] { true, false })
                     {
-                        WindowStartupLocation = WindowStartupLocation.Manual,
-                        Left = -20000,
-                        Top = -20000,
-                        ShowInTaskbar = false,
-                        ShowActivated = false,
-                        Opacity = 0
-                    };
-
-                    settingsWindow.Show();
-                    try
-                    {
-                        settingsWindow.UpdateLayout();
-                        var section = settingsWindow.FindName("AppUpdatesSectionBorder") as Border;
-                        Assert.NotNull(section);
-
-                        var actionsGrid = settingsWindow.FindName("AppUpdateActionsGrid") as Grid;
-                        Assert.NotNull(actionsGrid);
-                        var actionsBottom = actionsGrid!.TranslatePoint(new Point(0, actionsGrid.ActualHeight), section!).Y;
-                        Assert.True(actionsBottom <= section.ActualHeight - 4, $"SettingsWindow action buttons clip vertically ({actionsBottom:F1} > {section.ActualHeight:F1})");
-
-                        foreach (var btnName in new[] { "CheckAppUpdateButton", "ApplyAppUpdateButton", "OpenAppReleaseButton" })
+                        var modeDir = CreateTempDir();
+                        try
                         {
-                            var btn = settingsWindow.FindName(btnName) as Button;
-                            Assert.NotNull(btn);
-                            var right = btn!.TranslatePoint(new Point(btn.ActualWidth, 0), section).X;
-                            Assert.True(right <= section.ActualWidth - 4, $"{btnName} clips horizontally ({right:F1} > {section.ActualWidth:F1})");
+                            var exePath = Path.Combine(modeDir, "AppProof.exe");
+                            File.WriteAllBytes(exePath, [1, 2, 3]);
+                            if (simulateInstalled)
+                            {
+                                File.WriteAllBytes(Path.Combine(modeDir, "unins000.exe"), [4, 5, 6]);
+                            }
+
+                            var modeUpdateService = new AppUpdateService(
+                                processPathProvider: () => exePath,
+                                currentVersionProvider: () => "1.0.0");
+                            var settingsVm = new SettingsViewModel(
+                                settingsService,
+                                mainVm.Settings,
+                                modeUpdateService,
+                                detected);
+
+                            var settingsWindow = new SettingsWindow(settingsVm)
+                            {
+                                WindowStartupLocation = WindowStartupLocation.Manual,
+                                Left = -20000,
+                                Top = -20000,
+                                ShowInTaskbar = false,
+                                ShowActivated = false,
+                                Opacity = 0
+                            };
+
+                            settingsWindow.Show();
+                            try
+                            {
+                                settingsWindow.UpdateLayout();
+                                var section = settingsWindow.FindName("AppUpdatesSectionBorder") as Border;
+                                Assert.NotNull(section);
+
+                                var actionsGrid = settingsWindow.FindName("AppUpdateActionsGrid") as Grid;
+                                Assert.NotNull(actionsGrid);
+                                var actionsBottom = actionsGrid!.TranslatePoint(new Point(0, actionsGrid.ActualHeight), section!).Y;
+                                Assert.True(actionsBottom <= section.ActualHeight - 4, $"SettingsWindow action buttons clip vertically ({actionsBottom:F1} > {section.ActualHeight:F1})");
+
+                                var sectionBottom = section.TranslatePoint(new Point(0, section.ActualHeight), settingsWindow).Y;
+                                Assert.True(sectionBottom <= settingsWindow.ActualHeight - 40, $"AppUpdatesSectionBorder clips against bottom bar ({sectionBottom:F1} > {settingsWindow.ActualHeight - 40:F1})");
+
+                                foreach (var btnName in new[] { "CheckAppUpdateButton", "ApplyAppUpdateButton", "OpenAppReleaseButton" })
+                                {
+                                    var btn = settingsWindow.FindName(btnName) as Button;
+                                    Assert.NotNull(btn);
+                                    var right = btn!.TranslatePoint(new Point(btn.ActualWidth, 0), section).X;
+                                    Assert.True(right <= section.ActualWidth - 4, $"{btnName} clips horizontally ({right:F1} > {section.ActualWidth:F1})");
+                                }
+
+                                var settingsFailures = AuditWindowTextFit(settingsWindow, $"SettingsWindow ({(simulateInstalled ? "Installed" : "Portable")})");
+                                Assert.True(settingsFailures.Count == 0, string.Join(Environment.NewLine, settingsFailures));
+                            }
+                            finally
+                            {
+                                settingsWindow.Close();
+                            }
                         }
-                    }
-                    finally
-                    {
-                        settingsWindow.Close();
+                        finally
+                        {
+                            CleanupTempDir(modeDir);
+                        }
                     }
 
                     Assert.Empty(bindingListener.Errors);
@@ -675,5 +703,404 @@ public class Phase8SelfUpdateTests
                 CleanupTempDir(tempDir);
             }
         });
+    }
+
+    [Fact]
+    public void WpfVisualTree_AllWindows_ButtonsAndCheckBoxes_FitWithoutTextClipping()
+    {
+        WpfTestHost.Run(() =>
+        {
+            var tempDir = CreateTempDir();
+            var installedDir = CreateTempDir();
+            var portableDir = CreateTempDir();
+            var bindingListener = new BindingErrorTraceListener();
+            PresentationTraceSources.Refresh();
+            PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
+            PresentationTraceSources.DataBindingSource.Listeners.Add(bindingListener);
+
+            var allFailures = new List<string>();
+
+            try
+            {
+                var installedExe = Path.Combine(installedDir, "AppProof.exe");
+                File.WriteAllBytes(installedExe, [1, 2, 3]);
+                File.WriteAllBytes(Path.Combine(installedDir, "unins000.exe"), [4, 5, 6]);
+
+                var portableExe = Path.Combine(portableDir, "AppProof.exe");
+                File.WriteAllBytes(portableExe, [1, 2, 3]);
+
+                var runner = new DummyProcessRunner((_, args) =>
+                {
+                    if (args.Count >= 2 && args[0] == "pin" && args[1] == "list")
+                    {
+                        return new ProcessResult(
+                            0,
+                            "Name  Id       Version  Source Pin type Pinned version\n" +
+                            "------------------------------------------------------\n" +
+                            "Git   Git.Git  2.55.0   winget Blocking \n",
+                            string.Empty);
+                    }
+
+                    return new ProcessResult(0, string.Empty, string.Empty);
+                });
+
+                var settingsService = new SettingsService(tempDir);
+                settingsService.SaveSettings(new AppSettings { AutoScanOnStartup = false, AutoCheckAppUpdates = false });
+                var ts = new TaskSchedulerService(runner);
+                var cleanup = new CleanupService(ts, settingsService);
+                var historyService = new HistoryService(tempDir);
+                historyService.AppendEntry(new HistoryEntry
+                {
+                    Action = "Update",
+                    AppName = "Git",
+                    PackageId = "Git.Git",
+                    FromVersion = "2.55.0",
+                    ToVersion = "2.56.0",
+                    Success = true
+                });
+                var backupService = new BackupService(runner);
+                var wgService = new WinGetService(runner);
+                var detectedUpdate = AppUpdateService.ParseReleaseJson(BuildSampleReleaseJson("v1.1.0"), "1.0.0")!;
+
+                // 1. MainWindow at MinWidth=1180 in both Installed and Portable modes, with update banner, log expanded & selected item
+                foreach (var isInstalled in new[] { true, false })
+                {
+                    var modeName = isInstalled ? "Installed" : "Portable";
+                    var updateService = new AppUpdateService(
+                        processPathProvider: () => isInstalled ? installedExe : portableExe,
+                        currentVersionProvider: () => "1.0.0");
+
+                    var mainVm = new MainViewModel(
+                        wgService,
+                        settingsService,
+                        ts,
+                        cleanup,
+                        historyService,
+                        backupService: backupService,
+                        appUpdateService: updateService);
+
+                    mainVm.LoadSnapshot(new ScanSnapshot
+                    {
+                        Items =
+                        [
+                            new ScanSnapshotItem
+                            {
+                                Name = "Git",
+                                Id = "Git.Git",
+                                CurrentVersion = "2.55.0",
+                                AvailableVersion = "2.56.0",
+                                Source = "winget"
+                            }
+                        ],
+                        Pins = []
+                    });
+                    mainVm.Updates[0].IsSelected = true;
+                    mainVm.SelectedPackage = mainVm.Updates[0];
+                    mainVm.IsLogExpanded = true;
+                    mainVm.ApplyDetectedAppUpdate(detectedUpdate);
+
+                    var mainWindow = CreateOffscreenWindow(new MainWindow(mainVm));
+                    mainWindow.Width = mainWindow.MinWidth;
+                    mainWindow.Show();
+                    try
+                    {
+                        mainWindow.UpdateLayout();
+                        allFailures.AddRange(AuditWindowTextFit(mainWindow, $"MainWindow ({modeName})"));
+
+                        // Check SettingsWindow in this mode too
+                        var settingsVm = new SettingsViewModel(settingsService, mainVm.Settings, updateService, detectedUpdate);
+                        var settingsWindow = CreateOffscreenWindow(new SettingsWindow(settingsVm));
+                        settingsWindow.Show();
+                        try
+                        {
+                            settingsWindow.UpdateLayout();
+                            allFailures.AddRange(AuditWindowTextFit(settingsWindow, $"SettingsWindow ({modeName})"));
+                        }
+                        finally
+                        {
+                            settingsWindow.Close();
+                        }
+                    }
+                    finally
+                    {
+                        mainWindow.Close();
+                    }
+                }
+
+                // 2. BackupWindow on Tab 0 and Tab 1 with log expanded
+                var backupVm = new BackupViewModel(backupService, historyService, _ => { }, () => true);
+                backupVm.ApplyBackupData(
+                    new BackupScanResult(
+                        [new BackupPackageItem { PackageIdentifier = "Git.Git", Source = "winget", Version = "2.56.0", IsSelected = true }],
+                        [new ManualAppEntry { Name = "OBSBOT Center", Reason = "Niet beschikbaar in WinGet" }],
+                        DateTimeOffset.Now),
+                    "Test");
+                backupVm.IsLogExpanded = true;
+                var backupWindow = CreateOffscreenWindow(new BackupWindow(backupVm, autoScanOnLoad: false));
+                backupWindow.Show();
+                try
+                {
+                    backupWindow.UpdateLayout();
+                    allFailures.AddRange(AuditWindowTextFit(backupWindow, "BackupWindow (Tab 0)"));
+
+                    var tabControl = backupWindow.FindName("BackupTabControl") as TabControl;
+                    Assert.NotNull(tabControl);
+                    tabControl!.SelectedIndex = 1;
+                    backupWindow.UpdateLayout();
+                    allFailures.AddRange(AuditWindowTextFit(backupWindow, "BackupWindow (Tab 1)"));
+                }
+                finally
+                {
+                    backupWindow.Close();
+                }
+
+                // 3. ScheduleWindow on Tab 0 and Tab 1
+                var scheduleVm = new ScheduleViewModel(ts, settingsService, cleanup, settingsService.LoadSettings());
+                var scheduleWindow = CreateOffscreenWindow(new ScheduleWindow(scheduleVm, autoLoadOnLoaded: false));
+                scheduleWindow.Show();
+                try
+                {
+                    scheduleWindow.UpdateLayout();
+                    allFailures.AddRange(AuditWindowTextFit(scheduleWindow, "ScheduleWindow (Tab 0)"));
+
+                    var planTabs = scheduleWindow.FindName("PlanningTabControl") as TabControl;
+                    Assert.NotNull(planTabs);
+                    planTabs!.SelectedIndex = 1;
+                    scheduleWindow.UpdateLayout();
+                    allFailures.AddRange(AuditWindowTextFit(scheduleWindow, "ScheduleWindow (Tab 1)"));
+
+                    var optionsBorder = scheduleWindow.FindName("AutoBackupOptionsBorder") as Border;
+                    Assert.NotNull(optionsBorder);
+                    var optionsBottom = optionsBorder!.TranslatePoint(new Point(0, optionsBorder.ActualHeight), planTabs).Y;
+                    if (optionsBottom > planTabs.ActualHeight - 10)
+                    {
+                        allFailures.Add($"ScheduleWindow (Tab 1): AutoBackupOptionsBorder clips vertically ({optionsBottom:F1} > {planTabs.ActualHeight - 10:F1})");
+                    }
+                }
+                finally
+                {
+                    scheduleWindow.Close();
+                }
+
+                // 4. HistoryWindow
+                var historyWindow = CreateOffscreenWindow(new HistoryWindow(
+                    wgService,
+                    historyService,
+                    _ => { },
+                    () => true,
+                    () => Task.CompletedTask));
+                historyWindow.Show();
+                try
+                {
+                    historyWindow.UpdateLayout();
+                    allFailures.AddRange(AuditWindowTextFit(historyWindow, "HistoryWindow"));
+                }
+                finally
+                {
+                    historyWindow.Close();
+                }
+
+                // 5. AllPinsWindow (with seeded pin)
+                var allPinsVm = new AllPinsViewModel(
+                    wgService,
+                    [new PackagePinInfo { Name = "Git", Id = "Git.Git", Version = "2.55.0", Source = "winget", PinType = PinType.Blocking }],
+                    _ => { });
+                var allPinsWindow = CreateOffscreenWindow(new AllPinsWindow(allPinsVm));
+                allPinsWindow.Show();
+                try
+                {
+                    allPinsWindow.UpdateLayout();
+                    allFailures.AddRange(AuditWindowTextFit(allPinsWindow, "AllPinsWindow"));
+                }
+                finally
+                {
+                    allPinsWindow.Close();
+                }
+
+                Assert.Empty(bindingListener.Errors);
+                Assert.True(allFailures.Count == 0, "Text-fit audit failures:" + Environment.NewLine + string.Join(Environment.NewLine, allFailures));
+            }
+            finally
+            {
+                PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingListener);
+                CleanupTempDir(tempDir);
+                CleanupTempDir(installedDir);
+                CleanupTempDir(portableDir);
+            }
+        });
+    }
+
+    private static T CreateOffscreenWindow<T>(T window) where T : Window
+    {
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = -20000;
+        window.Top = -20000;
+        window.ShowInTaskbar = false;
+        window.ShowActivated = false;
+        window.Opacity = 0;
+        return window;
+    }
+
+    private static List<string> AuditWindowTextFit(Window window, string context)
+    {
+        var failures = new List<string>();
+        window.UpdateLayout();
+
+        foreach (var button in FindVisualDescendants<Button>(window))
+        {
+            if (!button.IsVisible || button.ActualWidth <= 0)
+            {
+                continue;
+            }
+
+            if (TryCheckButtonTextFit(button, out var failure))
+            {
+                failures.Add($"{context}: {failure}");
+            }
+        }
+
+        foreach (var checkBox in FindVisualDescendants<CheckBox>(window))
+        {
+            if (!checkBox.IsVisible || checkBox.ActualWidth <= 0)
+            {
+                continue;
+            }
+
+            if (TryCheckCheckBoxTextFit(checkBox, out var failure))
+            {
+                failures.Add($"{context}: {failure}");
+            }
+        }
+
+        return failures;
+    }
+
+    private static bool TryCheckButtonTextFit(Button button, out string failure, double safetyMargin = 4.0)
+    {
+        failure = string.Empty;
+        if (button.ActualWidth <= 40 || !HasButtonLabelText(button))
+        {
+            return false;
+        }
+
+        var contentPresenter = FindVisualDescendants<ContentPresenter>(button).FirstOrDefault();
+        if (contentPresenter is null)
+        {
+            return false;
+        }
+
+        contentPresenter.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var innerBudget = button.ActualWidth - button.Padding.Left - button.Padding.Right - button.BorderThickness.Left - button.BorderThickness.Right;
+        if (contentPresenter.DesiredSize.Width > innerBudget - safetyMargin)
+        {
+            var label = GetButtonLabelSummary(button);
+            var minWidth = Math.Ceiling(contentPresenter.DesiredSize.Width + button.Padding.Left + button.Padding.Right + button.BorderThickness.Left + button.BorderThickness.Right + safetyMargin);
+            failure = $"Button '{label}' (Name='{button.Name}') desired={contentPresenter.DesiredSize.Width:F1}px > budget={innerBudget:F1}px - {safetyMargin:F1}px (ActualWidth={button.ActualWidth:F1}px, needs Width>={minWidth}px)";
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryCheckCheckBoxTextFit(CheckBox checkBox, out string failure)
+    {
+        failure = string.Empty;
+        if (checkBox.Content is null || (checkBox.Content is string str && string.IsNullOrWhiteSpace(str)))
+        {
+            return false;
+        }
+
+        var contentPresenter = FindVisualDescendants<ContentPresenter>(checkBox).FirstOrDefault();
+        if (contentPresenter is null)
+        {
+            return false;
+        }
+
+        if (checkBox.Content is TextBlock tb && tb.TextWrapping == TextWrapping.Wrap)
+        {
+            if (tb.ActualWidth > contentPresenter.ActualWidth + 0.5 || tb.ActualHeight <= 0)
+            {
+                failure = $"Wrapped CheckBox '{tb.Text}' (Name='{checkBox.Name}') ActualWidth={tb.ActualWidth:F1}px > presenter={contentPresenter.ActualWidth:F1}px (ActualHeight={tb.ActualHeight:F1})";
+                return true;
+            }
+
+            return false;
+        }
+
+        contentPresenter.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        // Fluent CheckBox applies a left Margin (8px) on its ContentPresenter, which WPF includes in DesiredSize.Width
+        // even though ActualWidth excludes Margin. Subtract Margin to measure the actual text width vs available space.
+        var desiredContentWidth = contentPresenter.DesiredSize.Width - contentPresenter.Margin.Left - contentPresenter.Margin.Right;
+        if (desiredContentWidth > contentPresenter.ActualWidth + 0.5)
+        {
+            var text = checkBox.Content?.ToString() ?? string.Empty;
+            failure = $"CheckBox '{text}' (Name='{checkBox.Name}') desired={desiredContentWidth:F1}px > presenterActual={contentPresenter.ActualWidth:F1}px";
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool HasButtonLabelText(Button button)
+    {
+        if (button.Content is string text)
+        {
+            return !string.IsNullOrWhiteSpace(text);
+        }
+
+        foreach (var tb in FindVisualDescendants<TextBlock>(button))
+        {
+            var fontName = tb.FontFamily?.Source ?? string.Empty;
+            if (fontName.Contains("Fluent Icons", StringComparison.OrdinalIgnoreCase) ||
+                fontName.Contains("MDL2", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (!string.IsNullOrWhiteSpace(tb.Text))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string GetButtonLabelSummary(Button button)
+    {
+        if (button.Content is string text)
+        {
+            return text;
+        }
+
+        var parts = FindVisualDescendants<TextBlock>(button)
+            .Where(tb =>
+            {
+                var fontName = tb.FontFamily?.Source ?? string.Empty;
+                return !fontName.Contains("Fluent Icons", StringComparison.OrdinalIgnoreCase) &&
+                       !fontName.Contains("MDL2", StringComparison.OrdinalIgnoreCase) &&
+                       !string.IsNullOrWhiteSpace(tb.Text);
+            })
+            .Select(tb => tb.Text);
+
+        return string.Join(" ", parts);
+    }
+
+    private static IEnumerable<T> FindVisualDescendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T typed)
+            {
+                yield return typed;
+            }
+
+            foreach (var descendant in FindVisualDescendants<T>(child))
+            {
+                yield return descendant;
+            }
+        }
     }
 }

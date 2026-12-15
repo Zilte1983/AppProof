@@ -44,7 +44,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="10" />
-                    <ColumnDefinition Width="108" />
+                    <ColumnDefinition Width="116" />
                     <ColumnDefinition Width="8" />
                     <ColumnDefinition Width="228" />
                 </Grid.ColumnDefinitions>
@@ -98,8 +98,8 @@
                 </Grid>
 
                 <!-- Als Admin button (restarts elevated and reopens History) or Admin badge -->
-                <Grid Grid.Column="2" Width="108" Height="34">
-                    <Button Width="108"
+                <Grid Grid.Column="2" Width="116" Height="34">
+                    <Button Width="116"
                             Height="34"
                             Command="{Binding RestartAsAdminCommand}"
                             ToolTip="Herstart AppProof als Administrator en open Geschiedenis direct opnieuw">
@@ -261,15 +261,15 @@
             <!-- Footer -->
             <Grid Grid.Row="4" Margin="0,12,0,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="132" />
+                    <ColumnDefinition Width="138" />
                     <ColumnDefinition Width="8" />
-                    <ColumnDefinition Width="168" />
+                    <ColumnDefinition Width="178" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="96" />
                 </Grid.ColumnDefinitions>
 
                 <Button Grid.Column="0"
-                        Width="132"
+                        Width="138"
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         Command="{Binding OpenLogFolderCommand}">
                     <StackPanel Orientation="Horizontal">
@@ -279,7 +279,7 @@
                 </Button>
 
                 <Button Grid.Column="2"
-                        Width="168"
+                        Width="178"
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         Command="{Binding ClearHistoryCommand}">
                     <StackPanel Orientation="Horizontal">

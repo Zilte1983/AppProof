@@ -44,7 +44,7 @@
                 </StackPanel>
 
                 <Button Grid.Column="1"
-                        Width="116"
+                        Width="124"
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         Command="{Binding RefreshCommand}">
                     <StackPanel Orientation="Horizontal">
