@@ -111,10 +111,13 @@
                                 BorderThickness="1"
                                 BorderBrush="{StaticResource AppProofDividerBrush}"
                                 CornerRadius="6">
-                            <CheckBox Content="Automatisch scannen zodra AppProof wordt geopend"
-                                      Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                            <CheckBox Foreground="{StaticResource AppProofTextPrimaryBrush}"
                                       IsChecked="{Binding AutoScanOnStartup}"
-                                      VerticalContentAlignment="Center" />
+                                      VerticalContentAlignment="Center">
+                                <TextBlock Text="Automatisch scannen zodra AppProof wordt geopend"
+                                           Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                           TextWrapping="Wrap" />
+                            </CheckBox>
                         </Border>
                     </StackPanel>
                 </TabItem>
@@ -187,7 +190,7 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="108" />
+                                    <ColumnDefinition Width="120" />
                                 </Grid.ColumnDefinitions>
 
                                 <TextBox x:Name="AutoBackupFolderTextBox"
@@ -203,7 +206,7 @@
                                          ToolTip="Vaste map waarin appproof-backup.json en appproof-handmatig.txt automatisch worden overschreven" />
 
                                 <Button Grid.Column="2"
-                                        Width="108"
+                                        Width="120"
                                         Height="32"
                                         Style="{StaticResource FixedToolbarButtonStyle}"
                                         IsEnabled="{Binding IsIdle}"
@@ -223,14 +226,20 @@
                                 BorderBrush="{StaticResource AppProofDividerBrush}"
                                 CornerRadius="6">
                             <StackPanel>
-                                <CheckBox Content="Verberg systeemonderdelen &amp; runtimes in automatische back-up"
-                                          Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                <CheckBox Foreground="{StaticResource AppProofTextPrimaryBrush}"
                                           IsChecked="{Binding AutoBackupHideSystemComponents}"
-                                          Margin="0,0,0,6" />
-                                <CheckBox Content="Exacte versienummers bewaren (uit = nieuwste versie bij installeren)"
-                                          Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                          Margin="0,0,0,6">
+                                    <TextBlock Text="Verberg systeemonderdelen &amp; runtimes in automatische back-up"
+                                               Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                               TextWrapping="Wrap" />
+                                </CheckBox>
+                                <CheckBox Foreground="{StaticResource AppProofTextPrimaryBrush}"
                                           IsChecked="{Binding AutoBackupIncludeVersions}"
-                                          Margin="0,0,0,6" />
+                                          Margin="0,0,0,6">
+                                    <TextBlock Text="Exacte versienummers bewaren (uit = nieuwste versie bij installeren)"
+                                               Foreground="{StaticResource AppProofTextPrimaryBrush}"
+                                               TextWrapping="Wrap" />
+                                </CheckBox>
                                 <TextBlock Text="Overschrijft steeds automatisch appproof-backup.json en appproof-handmatig.txt in de gekozen map, zodat je lijst actueel blijft na installeren of verwijderen van apps."
                                            Foreground="{StaticResource AppProofTextSecondaryBrush}"
                                            TextWrapping="Wrap"

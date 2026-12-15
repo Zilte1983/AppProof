@@ -198,9 +198,9 @@
                                     Style="{StaticResource AppProofTableActionBarBorderStyle}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="122" />
+                                        <ColumnDefinition Width="130" />
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="108" />
+                                        <ColumnDefinition Width="118" />
                                         <ColumnDefinition Width="8" />
                                         <ColumnDefinition Width="210" />
                                         <ColumnDefinition Width="8" />
@@ -209,7 +209,7 @@
 
                                     <Button x:Name="SelectAllBackupTableButton"
                                             Grid.Column="0"
-                                            Width="122"
+                                            Width="130"
                                             Height="32"
                                             HorizontalAlignment="Left"
                                             Style="{StaticResource FixedToolbarButtonStyle}"
@@ -221,9 +221,9 @@
                                     </Button>
 
                                     <!-- Als Admin button (when standard user) or subtle Admin badge (when already elevated) -->
-                                    <Grid Grid.Column="2" Width="108" Height="32">
+                                    <Grid Grid.Column="2" Width="118" Height="32">
                                         <Button x:Name="BackupRestartAsAdminButton"
-                                                Width="108"
+                                                Width="118"
                                                 Height="32"
                                                 Command="{Binding RestartAsAdminCommand}"
                                                 ToolTip="Herstart AppProof als Administrator en open Back-up direct opnieuw (voorkomt herhaalde UAC-meldingen)">
@@ -557,7 +557,7 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="156" />
                                             <ColumnDefinition Width="8" />
-                                            <ColumnDefinition Width="158" />
+                                            <ColumnDefinition Width="170" />
                                         </Grid.ColumnDefinitions>
 
                                         <CheckBox Grid.Column="0"
@@ -578,7 +578,7 @@
                                         </Button>
 
                                         <Button Grid.Column="4"
-                                                Width="158"
+                                                Width="170"
                                                 Height="32"
                                                 Style="{StaticResource FixedToolbarButtonStyle}"
                                                 IsEnabled="{Binding CanSaveChecklist}"

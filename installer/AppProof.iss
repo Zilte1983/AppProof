@@ -2,13 +2,13 @@
 ; Bouwen via release-script:
 ;   pwsh -File scripts\build-release.ps1
 ; Of handmatig (nadat dotnet publish is gedraaid):
-;   iscc /DMyAppVersion=1.1.0 installer\AppProof.iss
+;   iscc /DMyAppVersion=1.1.1 installer\AppProof.iss
 
 #ifndef MyAppName
   #define MyAppName "AppProof"
 #endif
 #ifndef MyAppVersion
-  #define MyAppVersion "1.1.0"
+  #define MyAppVersion "1.1.1"
 #endif
 #ifndef MyAppPublisher
   #define MyAppPublisher "Zilte"
