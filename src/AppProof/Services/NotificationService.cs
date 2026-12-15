@@ -11,16 +11,11 @@ public static class NotificationService
 
     private const string ClipboardToastTag = "ai-clipboard";
 
-    public static void ShowUpdatesAvailableToast(IReadOnlyList<PackageUpdateItem> updates)
+    public static (string Title, string Body) BuildUpdatesAvailableToastContent(IReadOnlyList<PackageUpdateItem> updates)
     {
-        if (updates.Count == 0)
-        {
-            return;
-        }
-
         var title = updates.Count == 1
-            ? "1 app-update beschikbaar"
-            : $"{updates.Count} app-updates beschikbaar";
+            ? Loc.Get("Toast_UpdatesOne")
+            : Loc.Format("Toast_UpdatesMany", updates.Count);
 
         var previewNames = updates.Take(3).Select(u => u.Name).ToList();
         var body = string.Join(", ", previewNames);
@@ -28,6 +23,21 @@ public static class NotificationService
         {
             body += ", ...";
         }
+
+        return (title, body);
+    }
+
+    public static (string Title, string Body) BuildAiPromptCopiedToastContent(string providerName)
+        => (Loc.Format("Toast_AiPromptTitle", providerName), Loc.Format("Toast_AiPromptBody", providerName));
+
+    public static void ShowUpdatesAvailableToast(IReadOnlyList<PackageUpdateItem> updates)
+    {
+        if (updates.Count == 0)
+        {
+            return;
+        }
+
+        var (title, body) = BuildUpdatesAvailableToastContent(updates);
 
         new ToastContentBuilder()
             .AddArgument(ActionKey, OpenUpdatesAction)
@@ -40,11 +50,13 @@ public static class NotificationService
     {
         try
         {
+            var (title, body) = BuildAiPromptCopiedToastContent(providerName);
+
             new ToastContentBuilder()
                 .AddArgument(ActionKey, ClipboardNoticeAction)
                 .AddAudio(null, silent: true)
-                .AddText($"Prompt gekopieerd voor {providerName}")
-                .AddText($"Plak met Ctrl+V in {providerName}.")
+                .AddText(title)
+                .AddText(body)
                 .Show(toast =>
                 {
                     toast.Tag = ClipboardToastTag;

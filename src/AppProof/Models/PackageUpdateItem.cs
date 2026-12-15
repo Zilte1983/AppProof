@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using AppProof.Services;
 
 namespace AppProof.Models;
 
@@ -24,8 +25,8 @@ public sealed partial class PackageUpdateItem : INotifyPropertyChanged
     private bool _isUpdated;
     private PinType _pinType = PinType.None;
     private string _pinnedVersion = string.Empty;
-    private string _status = "Beschikbaar";
-    private string _updatePhaseText = "Bijwerken...";
+    private string _status = Loc.Get("Status_Available");
+    private string _updatePhaseText = Loc.Get("Status_Updating");
     private string? _errorSummary;
     private PackageRowVisualState _rowVisualState = PackageRowVisualState.Idle;
     private bool _isBusy;
@@ -252,8 +253,8 @@ public sealed partial class PackageUpdateItem : INotifyPropertyChanged
     public bool CanPinMajorVersion => MajorVersionMask is not null;
 
     public string PinMajorMenuHeader => MajorVersionMask is not null
-        ? $"Hoofdversie ({MajorVersionMask})"
-        : "Hoofdversie (niet beschikbaar)";
+        ? Loc.Format("Pin_MajorHeaderAvailable", MajorVersionMask)
+        : Loc.Get("Pin_MajorHeaderUnavailable");
 
     public string PinSummary => PinType switch
     {
@@ -265,40 +266,78 @@ public sealed partial class PackageUpdateItem : INotifyPropertyChanged
     };
 
     public string PinChoiceLabel => IsBusy && RowVisualState != PackageRowVisualState.Updating
-        ? "Bezig..."
+        ? Loc.Get("Pin_ChoiceBusy")
         : PinType switch
         {
-            PinType.Pinning => "Standaard",
-            PinType.Blocking => "Blokkeren",
+            PinType.Pinning => Loc.Get("Pin_ChoiceStandard"),
+            PinType.Blocking => Loc.Get("Pin_ChoiceBlocking"),
             PinType.Gating when !string.IsNullOrWhiteSpace(PinnedVersion) => PinnedVersion,
-            PinType.Gating => "Versie-pin",
-            _ => "Niet gepind"
+            PinType.Gating => Loc.Get("Pin_ChoiceVersionPin"),
+            _ => Loc.Get("Pin_ChoiceNone")
         };
 
     public string PinTooltip => IsUpdated
-        ? "Deze app is zojuist bijgewerkt. Klik op Scannen om de lijst te verversen."
+        ? Loc.Get("Pin_TooltipUpdated")
         : PinType switch
         {
-            PinType.Blocking => "Vastgepind (Blocking): alle updates zijn geblokkeerd.",
+            PinType.Blocking => Loc.Get("Pin_TooltipBlocking"),
             PinType.Gating when !string.IsNullOrWhiteSpace(PinnedVersion) && !IsUpdateBlockedByPin =>
-                $"Vastgepind (Gating {PinnedVersion}): versie {AvailableVersion} valt binnen deze hoofdversie en kan gewoon worden bijgewerkt.",
+                Loc.Format("Pin_TooltipGatingAllowed", PinnedVersion, AvailableVersion),
             PinType.Gating when !string.IsNullOrWhiteSpace(PinnedVersion) =>
-                $"Vastgepind (Gating {PinnedVersion}): alleen updates binnen deze versie zijn toegestaan.",
-            PinType.Gating => "Vastgepind (Gating): versie-pin actief.",
-            PinType.Pinning => "Vastgepind (Pinning): wordt overgeslagen bij updates.",
-            _ => "Niet vastgepind — klik om een pin-type te kiezen"
+                Loc.Format("Pin_TooltipGatingBlocked", PinnedVersion),
+            PinType.Gating => Loc.Get("Pin_TooltipGatingGeneric"),
+            PinType.Pinning => Loc.Get("Pin_TooltipPinning"),
+            _ => Loc.Get("Pin_TooltipNone")
         };
 
     public string StatusCellTooltip => RowVisualState switch
     {
-        PackageRowVisualState.Succeeded => "Succesvol bijgewerkt.",
-        PackageRowVisualState.RebootRequired => "Bijgewerkt — herstart Windows later om de wijziging af te ronden.",
+        PackageRowVisualState.Succeeded => Loc.Get("Status_CellTooltipSucceeded"),
+        PackageRowVisualState.RebootRequired => Loc.Get("Status_CellTooltipReboot"),
         PackageRowVisualState.Failed => !string.IsNullOrWhiteSpace(ErrorSummary) ? $"{Status}: {ErrorSummary}" : Status,
-        PackageRowVisualState.Updating => $"{UpdatePhaseText} (zie Live WinGet-log voor details)",
-        PackageRowVisualState.Queued => "Staat in de wachtrij om bijgewerkt te worden.",
+        PackageRowVisualState.Updating => Loc.Format("Status_CellTooltipUpdating", UpdatePhaseText),
+        PackageRowVisualState.Queued => Loc.Get("Status_CellTooltipQueued"),
         PackageRowVisualState.Pinned => PinTooltip,
         _ => PinType == PinType.Gating && !IsUpdateBlockedByPin ? PinTooltip : Status
     };
+
+    public void NotifyLanguageChanged()
+    {
+        if (RowVisualState == PackageRowVisualState.Idle)
+        {
+            if (string.Equals(Status, "Beschikbaar", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Status, "Available", StringComparison.OrdinalIgnoreCase))
+            {
+                Status = Loc.Get("Status_Available");
+            }
+            else if (string.Equals(Status, "Geannuleerd", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Status, "Canceled", StringComparison.OrdinalIgnoreCase))
+            {
+                Status = Loc.Get("Status_Canceled");
+            }
+        }
+        else if (RowVisualState == PackageRowVisualState.Pinned)
+        {
+            Status = Loc.Format("Status_PinnedFormat", PinSummary);
+        }
+        else if (RowVisualState == PackageRowVisualState.Queued)
+        {
+            Status = Loc.Get("Status_Waiting");
+        }
+        else if (RowVisualState == PackageRowVisualState.Succeeded)
+        {
+            Status = Loc.Get("Status_Updated");
+        }
+        else if (RowVisualState == PackageRowVisualState.RebootRequired)
+        {
+            Status = Loc.Get("Status_UpdatedRebootNeeded");
+        }
+
+        OnPropertyChanged(nameof(PinMajorMenuHeader));
+        OnPropertyChanged(nameof(PinChoiceLabel));
+        OnPropertyChanged(nameof(PinTooltip));
+        OnPropertyChanged(nameof(StatusCellTooltip));
+    }
 
     /// <summary>
     /// Evaluates whether an available version falls within a WinGet gating mask such as "2.*" or "1.4.*".

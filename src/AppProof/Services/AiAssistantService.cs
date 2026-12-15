@@ -8,23 +8,17 @@ namespace AppProof.Services;
 public sealed class AiAssistantService
 {
     public const int MaxReleaseNotesLength = 3000;
-    public const string TruncationSuffix = "... [ingekort]";
+    public static string TruncationSuffix => Loc.Get("Ai_TruncationSuffix");
 
     public const string GeminiUrl = "https://gemini.google.com/app";
     public const string ClaudeUrl = "https://claude.ai/new";
     public const string ChatGptUrl = "https://chatgpt.com/";
 
-    private const string BaseQuestion =
-        "Zijn er bij deze update bekende breaking changes, bugs of risico's (vooral voor ontwikkeltools, CLI-commando's, configuratie of afhankelijkheden)? Geef een kort advies: veilig updaten, even afwachten, of vastpinnen op de huidige hoofdversie.";
-
-    private const string TerminalReadOnlyAddendum =
-        "Voer uitsluitend alleen-lezen checks uit: pas niets aan op deze pc en installeer geen updates. Controleer of deze tool of een versiebeheerder (zoals nvm, fnm, pyenv of uv) actief is in mijn omgeving en of er conflicten of risico's zijn met lokale configuratie of projecten.";
-
     private static readonly LocalAiCliTool[] KnownCliTools =
     [
-        new(LocalAiCliKind.Claude, "claude", "Check op deze pc met Claude (terminal)"),
-        new(LocalAiCliKind.Gemini, "gemini", "Check op deze pc met Gemini CLI (terminal)"),
-        new(LocalAiCliKind.Codex, "codex", "Check op deze pc met Codex (terminal)")
+        new(LocalAiCliKind.Claude, "claude"),
+        new(LocalAiCliKind.Gemini, "gemini"),
+        new(LocalAiCliKind.Codex, "codex")
     ];
 
     private readonly IProcessRunner _processRunner;
@@ -40,11 +34,11 @@ public sealed class AiAssistantService
         ArgumentNullException.ThrowIfNull(package);
 
         var sb = new StringBuilder();
-        sb.AppendLine("Beoordeel de risico's van deze Windows-app-update (WinGet):");
+        sb.AppendLine(Loc.Get("Ai_PromptIntro"));
         sb.AppendLine();
-        sb.AppendLine($"- Appnaam: {package.Name}");
-        sb.AppendLine($"- Pakket-ID: {package.Id}");
-        sb.AppendLine($"- Versie-overgang: {package.CurrentVersion} -> {package.AvailableVersion}");
+        sb.AppendLine(Loc.Format("Ai_PromptAppName", package.Name));
+        sb.AppendLine(Loc.Format("Ai_PromptPackageId", package.Id));
+        sb.AppendLine(Loc.Format("Ai_PromptVersion", package.CurrentVersion, package.AvailableVersion));
 
         var matchingDetails = details is not null
             && string.Equals(details.Id, package.Id, StringComparison.OrdinalIgnoreCase)
@@ -53,19 +47,19 @@ public sealed class AiAssistantService
 
         if (matchingDetails?.HasReleaseNotesUrl == true)
         {
-            sb.AppendLine($"- Changelog-URL: {matchingDetails.ReleaseNotesUrl!.Trim()}");
+            sb.AppendLine(Loc.Format("Ai_PromptChangelog", matchingDetails.ReleaseNotesUrl!.Trim()));
         }
 
         if (matchingDetails?.HasReleaseNotes == true)
         {
             var truncatedNotes = TruncateReleaseNotes(matchingDetails.ReleaseNotes!);
             sb.AppendLine();
-            sb.AppendLine("Release Notes:");
+            sb.AppendLine(Loc.Get("Ai_PromptReleaseNotes"));
             sb.AppendLine(truncatedNotes);
         }
 
         sb.AppendLine();
-        sb.Append(BaseQuestion);
+        sb.Append(Loc.Get("Ai_PromptQuestion"));
 
         return sb.ToString();
     }
@@ -73,7 +67,7 @@ public sealed class AiAssistantService
     public static string BuildTerminalPrompt(PackageUpdateItem package, PackageDetails? details)
     {
         var basePrompt = BuildWebPrompt(package, details);
-        return $"{basePrompt}{Environment.NewLine}{Environment.NewLine}{TerminalReadOnlyAddendum}";
+        return $"{basePrompt}{Environment.NewLine}{Environment.NewLine}{Loc.Get("Ai_PromptTerminalAddendum")}";
     }
 
     public static string TruncateReleaseNotes(string releaseNotes, int maxLength = MaxReleaseNotesLength)
@@ -126,7 +120,7 @@ public sealed class AiAssistantService
             LocalAiCliKind.Claude => "claude --permission-mode plan $prompt",
             LocalAiCliKind.Gemini => "gemini --approval-mode=plan -i $prompt",
             LocalAiCliKind.Codex => "codex --sandbox read-only --ask-for-approval on-request $prompt",
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Onbekende lokale AI CLI.")
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, Loc.Get("Ai_UnknownCli"))
         };
 
         return $"[Console]::InputEncoding = [System.Text.Encoding]::UTF8; " +
@@ -159,7 +153,7 @@ public sealed class AiAssistantService
             if (process is null)
             {
                 TryDeleteTempFile(tempFile);
-                statusMessage = "Kon PowerShell-terminal niet starten.";
+                statusMessage = Loc.Get("Ai_PowerShellStartFailed");
                 return false;
             }
 
@@ -171,13 +165,13 @@ public sealed class AiAssistantService
                 _ => kind.ToString()
             };
 
-            statusMessage = $"Alleen-lezen check gestart in terminal met {displayName}.";
+            statusMessage = Loc.Format("Ai_TerminalStarted", displayName);
             return true;
         }
         catch (Exception ex)
         {
             TryDeleteTempFile(tempFile);
-            statusMessage = $"Kon terminal niet openen ({ex.Message}).";
+            statusMessage = Loc.Format("Ai_TerminalOpenFailed", ex.Message);
             return false;
         }
     }
@@ -186,19 +180,19 @@ public sealed class AiAssistantService
     {
         if (!ClipboardHelper.TrySetText(prompt, out var clipboardError))
         {
-            statusMessage = clipboardError ?? "Kon prompt niet naar het klembord kopiëren.";
+            statusMessage = clipboardError ?? Loc.Get("Ai_PromptCopyFailed");
             return false;
         }
 
         try
         {
             using var _ = Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-            statusMessage = $"Prompt gekopieerd — plak met Ctrl+V in {providerName}";
+            statusMessage = Loc.Format("Ai_WebOpened", providerName);
             return true;
         }
         catch (Exception ex)
         {
-            statusMessage = $"Prompt gekopieerd, maar kon {providerName} niet openen in de browser ({ex.Message}).";
+            statusMessage = Loc.Format("Ai_WebOpenFailed", providerName, ex.Message);
             return false;
         }
     }

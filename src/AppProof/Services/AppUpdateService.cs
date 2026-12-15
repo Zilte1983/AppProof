@@ -346,7 +346,7 @@ public sealed partial class AppUpdateService
                 return new AppUpdateCheckResult(
                     Succeeded: false,
                     UpdateInfo: null,
-                    Message: "Geen publieke release gevonden op GitHub (de repository is mogelijk privé of er is nog geen stabiele release).");
+                    Message: Loc.Get("AppUpdate_NotFound"));
             }
 
             if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
@@ -354,7 +354,7 @@ public sealed partial class AppUpdateService
                 return new AppUpdateCheckResult(
                     Succeeded: false,
                     UpdateInfo: null,
-                    Message: "GitHub-verzoeklimiet bereikt. Probeer het later opnieuw of open de releasepagina.",
+                    Message: Loc.Get("AppUpdate_RateLimited"),
                     WasRateLimitedOrOffline: true);
             }
 
@@ -363,7 +363,7 @@ public sealed partial class AppUpdateService
                 return new AppUpdateCheckResult(
                     Succeeded: false,
                     UpdateInfo: null,
-                    Message: $"Updatecontrole mislukt (HTTP {(int)response.StatusCode}).");
+                    Message: Loc.Format("AppUpdate_HttpFailed", (int)response.StatusCode));
             }
 
             var json = await response.Content.ReadAsStringAsync(timeoutCts.Token).ConfigureAwait(false);
@@ -373,12 +373,12 @@ public sealed partial class AppUpdateService
                 return new AppUpdateCheckResult(
                     Succeeded: false,
                     UpdateInfo: null,
-                    Message: "Geen geldige stabiele release gevonden op GitHub.");
+                    Message: Loc.Get("AppUpdate_InvalidRelease"));
             }
 
             var message = updateInfo.IsUpdateAvailable
-                ? $"AppProof v{updateInfo.LatestVersion} is beschikbaar (huidige versie: v{updateInfo.CurrentVersion})."
-                : $"Je gebruikt al de nieuwste versie van AppProof (v{updateInfo.CurrentVersion}).";
+                ? Loc.Format("AppUpdate_AvailableMessage", updateInfo.LatestVersion, updateInfo.CurrentVersion)
+                : Loc.Format("AppUpdate_UpToDateMessage", updateInfo.CurrentVersion);
 
             return new AppUpdateCheckResult(
                 Succeeded: true,
@@ -390,7 +390,7 @@ public sealed partial class AppUpdateService
             return new AppUpdateCheckResult(
                 Succeeded: false,
                 UpdateInfo: null,
-                Message: "Updatecontrole duurde te lang (time-out). Controleer je internetverbinding.",
+                Message: Loc.Get("AppUpdate_Timeout"),
                 WasRateLimitedOrOffline: true);
         }
         catch (HttpRequestException)
@@ -398,7 +398,7 @@ public sealed partial class AppUpdateService
             return new AppUpdateCheckResult(
                 Succeeded: false,
                 UpdateInfo: null,
-                Message: "Geen verbinding met GitHub mogelijk. Controleer je internetverbinding.",
+                Message: Loc.Get("AppUpdate_Offline"),
                 WasRateLimitedOrOffline: true);
         }
         catch (JsonException)
@@ -406,7 +406,7 @@ public sealed partial class AppUpdateService
             return new AppUpdateCheckResult(
                 Succeeded: false,
                 UpdateInfo: null,
-                Message: "Onverwacht antwoord ontvangen van GitHub Releases.");
+                Message: Loc.Get("AppUpdate_InvalidJson"));
         }
     }
 
@@ -421,11 +421,13 @@ public sealed partial class AppUpdateService
 
         if (asset is null)
         {
-            var missingLabel = installMode == AppInstallMode.Installed ? "installer" : "portable versie";
+            var missingLabel = installMode == AppInstallMode.Installed
+                ? Loc.Get("AppUpdate_AssetLabelInstaller")
+                : Loc.Get("AppUpdate_AssetLabelPortable");
             return new AppUpdateApplyResult(
                 Succeeded: false,
                 ShouldExitApp: false,
-                Message: $"De release v{updateInfo.LatestVersion} bevat geen geschikte {missingLabel}. Open de releasepagina om handmatig te downloaden.");
+                Message: Loc.Format("AppUpdate_NoSuitableAsset", updateInfo.LatestVersion, missingLabel));
         }
 
         if (updateInfo.ChecksumsAsset is null)
@@ -433,7 +435,7 @@ public sealed partial class AppUpdateService
             return new AppUpdateApplyResult(
                 Succeeded: false,
                 ShouldExitApp: false,
-                Message: "SHA256SUMS.txt ontbreekt in deze release. Uit veiligheidsoverwegingen wordt de update niet automatisch gestart.");
+                Message: Loc.Get("AppUpdate_MissingChecksums"));
         }
 
         if (!IsTrustedGitHubUrl(asset.DownloadUrl) || !IsTrustedGitHubUrl(updateInfo.ChecksumsAsset.DownloadUrl))
@@ -441,11 +443,11 @@ public sealed partial class AppUpdateService
             return new AppUpdateApplyResult(
                 Succeeded: false,
                 ShouldExitApp: false,
-                Message: "Download geblokkeerd: ongeldige of niet-vertrouwde download-URL.");
+                Message: Loc.Get("AppUpdate_UntrustedUrl"));
         }
 
         var currentVersion = GetCurrentVersion();
-        progress?.Report("SHA-256 controlebestand ophalen...");
+        progress?.Report(Loc.Get("AppUpdate_FetchingChecksums"));
 
         IReadOnlyDictionary<string, string> checksums;
         try
@@ -457,7 +459,7 @@ public sealed partial class AppUpdateService
                 return new AppUpdateApplyResult(
                     Succeeded: false,
                     ShouldExitApp: false,
-                    Message: $"Kon SHA256SUMS.txt niet downloaden (HTTP {(int)sumResponse.StatusCode}).");
+                    Message: Loc.Format("AppUpdate_ChecksumsHttpError", (int)sumResponse.StatusCode));
             }
 
             var sumText = await sumResponse.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
@@ -472,7 +474,7 @@ public sealed partial class AppUpdateService
             return new AppUpdateApplyResult(
                 Succeeded: false,
                 ShouldExitApp: false,
-                Message: $"Kon SHA256SUMS.txt niet ophalen: {ex.Message}");
+                Message: Loc.Format("AppUpdate_ChecksumsFetchError", ex.Message));
         }
 
         if (!checksums.TryGetValue(asset.Name, out var expectedHash))
@@ -480,7 +482,7 @@ public sealed partial class AppUpdateService
             return new AppUpdateApplyResult(
                 Succeeded: false,
                 ShouldExitApp: false,
-                Message: $"Geen SHA-256 hash gevonden voor {asset.Name} in SHA256SUMS.txt. Download afgebroken.");
+                Message: Loc.Format("AppUpdate_MissingHashForAsset", asset.Name));
         }
 
         var stagingDirectory = Path.Combine(Path.GetTempPath(), "AppProof-Updates");
@@ -489,7 +491,7 @@ public sealed partial class AppUpdateService
 
         try
         {
-            progress?.Report($"AppProof v{updateInfo.LatestVersion} downloaden...");
+            progress?.Report(Loc.Format("AppUpdate_Downloading", updateInfo.LatestVersion));
             using var fileRequest = CreateGitHubRequest(asset.DownloadUrl, currentVersion, acceptJson: false);
             using var fileResponse = await _httpClient.SendAsync(fileRequest, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
             if (!fileResponse.IsSuccessStatusCode)
@@ -497,7 +499,7 @@ public sealed partial class AppUpdateService
                 return new AppUpdateApplyResult(
                     Succeeded: false,
                     ShouldExitApp: false,
-                    Message: $"Download van {asset.Name} mislukt (HTTP {(int)fileResponse.StatusCode}).");
+                    Message: Loc.Format("AppUpdate_DownloadFailed", asset.Name, (int)fileResponse.StatusCode));
             }
 
             var totalBytes = fileResponse.Content.Headers.ContentLength ?? (asset.Size > 0 ? asset.Size : (long?)null);
@@ -525,13 +527,13 @@ public sealed partial class AppUpdateService
                         if (percent >= lastReportedPercent + 5 || percent == 100)
                         {
                             lastReportedPercent = percent;
-                            progress?.Report($"AppProof v{updateInfo.LatestVersion} downloaden ({percent}%)...");
+                            progress?.Report(Loc.Format("AppUpdate_DownloadingPercent", updateInfo.LatestVersion, percent));
                         }
                     }
                 }
             }
 
-            progress?.Report("SHA-256 integriteit verifiëren...");
+            progress?.Report(Loc.Get("AppUpdate_VerifyingSha256"));
             var actualHash = await ComputeFileSha256Async(tempFilePath, cancellationToken).ConfigureAwait(false);
             if (!string.Equals(actualHash, expectedHash, StringComparison.OrdinalIgnoreCase))
             {
@@ -539,7 +541,7 @@ public sealed partial class AppUpdateService
                 return new AppUpdateApplyResult(
                     Succeeded: false,
                     ShouldExitApp: false,
-                    Message: "Beveiligingsfout: SHA-256 verificatie mislukt. Het gedownloade bestand is verwijderd en niet gestart.");
+                    Message: Loc.Get("AppUpdate_Sha256Mismatch"));
             }
 
             if (installMode == AppInstallMode.Installed)
@@ -547,7 +549,7 @@ public sealed partial class AppUpdateService
                 var finalInstallerPath = Path.Combine(stagingDirectory, asset.Name);
                 File.Move(tempFilePath, finalInstallerPath, overwrite: true);
 
-                progress?.Report("SHA-256 geverifieerd. Installer starten...");
+                progress?.Report(Loc.Get("AppUpdate_StartingInstaller"));
                 _processStarter(new ProcessStartInfo(finalInstallerPath)
                 {
                     UseShellExecute = true
@@ -556,14 +558,14 @@ public sealed partial class AppUpdateService
                 return new AppUpdateApplyResult(
                     Succeeded: true,
                     ShouldExitApp: true,
-                    Message: $"SHA-256 geverifieerd. Installer voor v{updateInfo.LatestVersion} gestart; AppProof wordt afgesloten.",
+                    Message: Loc.Format("AppUpdate_InstallerStarted", updateInfo.LatestVersion),
                     DownloadedFilePath: finalInstallerPath);
             }
 
             var portableDestination = ResolvePortableTargetPath(updateInfo.LatestVersion);
             File.Move(tempFilePath, portableDestination, overwrite: true);
 
-            progress?.Report("SHA-256 geverifieerd. Map openen in Verkenner...");
+            progress?.Report(Loc.Get("AppUpdate_OpeningExplorer"));
             try
             {
                 _processStarter(new ProcessStartInfo("explorer.exe", $"/select,\"{portableDestination}\"")
@@ -579,7 +581,7 @@ public sealed partial class AppUpdateService
             return new AppUpdateApplyResult(
                 Succeeded: true,
                 ShouldExitApp: false,
-                Message: $"Update v{updateInfo.LatestVersion} geverifieerd (SHA-256 OK) en opgeslagen als {Path.GetFileName(portableDestination)}. Sluit AppProof en start de nieuwe versie.",
+                Message: Loc.Format("AppUpdate_PortableSaved", updateInfo.LatestVersion, Path.GetFileName(portableDestination)),
                 DownloadedFilePath: portableDestination);
         }
         catch (OperationCanceledException)
@@ -593,7 +595,7 @@ public sealed partial class AppUpdateService
             return new AppUpdateApplyResult(
                 Succeeded: false,
                 ShouldExitApp: false,
-                Message: $"Update downloaden of starten mislukt: {ex.Message}");
+                Message: Loc.Format("AppUpdate_ApplyFailed", ex.Message));
         }
     }
 
@@ -608,7 +610,7 @@ public sealed partial class AppUpdateService
         }
         catch (Exception ex)
         {
-            errorMessage = $"Kon releasepagina niet openen: {ex.Message}";
+            errorMessage = Loc.Format("AppUpdate_OpenReleasePageFailed", ex.Message);
             return false;
         }
     }

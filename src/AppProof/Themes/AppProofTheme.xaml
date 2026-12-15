@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:helpers="clr-namespace:AppProof.Helpers">
+                    xmlns:helpers="clr-namespace:AppProof.Helpers"
+                    xmlns:models="clr-namespace:AppProof.Models">
 
     <!-- ======================================================================
          AppProof Central Theme (Deep Ocean Blue & Emerald Teal)
@@ -313,13 +314,13 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="ToolTip" Value="{Binding StatusTooltip}" />
         <Style.Triggers>
-            <DataTrigger Binding="{Binding StatusDisplay}" Value="Geslaagd">
+            <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static models:HistoryStatusKind.Succeeded}">
                 <Setter Property="Foreground" Value="{StaticResource AppProofSuccessBrush}" />
             </DataTrigger>
-            <DataTrigger Binding="{Binding StatusDisplay}" Value="Herstart vereist">
+            <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static models:HistoryStatusKind.RebootRequired}">
                 <Setter Property="Foreground" Value="{StaticResource AppProofWarningBrush}" />
             </DataTrigger>
-            <DataTrigger Binding="{Binding StatusDisplay}" Value="Mislukt">
+            <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static models:HistoryStatusKind.Failed}">
                 <Setter Property="Foreground" Value="{StaticResource AppProofDangerBrush}" />
             </DataTrigger>
         </Style.Triggers>

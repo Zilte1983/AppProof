@@ -29,6 +29,18 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Page Remove="Localization\Strings.*.xaml" />
+    <EmbeddedResource Include="Localization\Strings.nl.xaml">
+      <WithCulture>false</WithCulture>
+      <LogicalName>AppProof.Localization.Strings.nl.xaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Localization\Strings.en.xaml">
+      <WithCulture>false</WithCulture>
+      <LogicalName>AppProof.Localization.Strings.en.xaml</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
       <_Parameter1>AppProof.Tests</_Parameter1>
     </AssemblyAttribute>

@@ -1,7 +1,8 @@
 <Window x:Class="AppProof.Views.AllPinsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Alle actieve pins — AppProof"
+        xmlns:helpers="clr-namespace:AppProof.Helpers"
+        Title="{helpers:Tr AllPins_WindowTitle}"
         Width="820"
         Height="480"
         MinWidth="680"
@@ -34,11 +35,11 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock Text="Alle actieve WinGet-pins"
+                    <TextBlock Text="{helpers:Tr AllPins_HeaderTitle}"
                                FontSize="16"
                                FontWeight="SemiBold"
                                Foreground="{StaticResource AppProofTextPrimaryBrush}" />
-                    <TextBlock Text="Overzicht van alle vastgepinde apps, inclusief apps zonder openstaande update."
+                    <TextBlock Text="{helpers:Tr AllPins_HeaderSubtitle}"
                                Foreground="{StaticResource AppProofTextSecondaryBrush}"
                                Margin="0,2,0,0" />
                 </StackPanel>
@@ -49,7 +50,7 @@
                         Command="{Binding RefreshCommand}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE72C;" Style="{StaticResource FluentGlyphStyle}" />
-                        <TextBlock Text="Vernieuwen" VerticalAlignment="Center" />
+                        <TextBlock Text="{helpers:Tr Common_Refresh}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
             </Grid>
@@ -67,31 +68,31 @@
                               AutoGenerateColumns="False"
                               IsReadOnly="True">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Naam"
+                            <DataGridTextColumn Header="{helpers:Tr Col_Name}"
                                                 HeaderStyle="{StaticResource AppProofDataGridColumnHeaderStyle}"
                                                 Binding="{Binding Name}"
                                                 ElementStyle="{StaticResource DataGridCellTextStyle}"
                                                 Width="1.2*"
                                                 MinWidth="110" />
-                            <DataGridTextColumn Header="Pakket-ID"
+                            <DataGridTextColumn Header="{helpers:Tr Col_PackageId}"
                                                 HeaderStyle="{StaticResource AppProofDataGridColumnHeaderStyle}"
                                                 Binding="{Binding Id}"
                                                 ElementStyle="{StaticResource DataGridMutedTextStyle}"
                                                 Width="1.4*"
                                                 MinWidth="120" />
-                            <DataGridTextColumn Header="Versie"
+                            <DataGridTextColumn Header="{helpers:Tr AllPins_ColVersion}"
                                                 HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
                                                 Binding="{Binding Version}"
                                                 ElementStyle="{StaticResource DataGridCenteredMutedTextStyle}"
                                                 Width="104"
                                                 MinWidth="76" />
-                            <DataGridTextColumn Header="Pin-type"
+                            <DataGridTextColumn Header="{helpers:Tr AllPins_ColPinType}"
                                                 HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
                                                 Binding="{Binding PinTypeDisplay}"
                                                 ElementStyle="{StaticResource DataGridCenteredNewVersionTextStyle}"
                                                 Width="175"
                                                 MinWidth="120" />
-                            <DataGridTemplateColumn Header="Actie"
+                            <DataGridTemplateColumn Header="{helpers:Tr AllPins_ColAction}"
                                                     HeaderStyle="{StaticResource AppProofCenteredColumnHeaderStyle}"
                                                     Width="0.8*"
                                                     MinWidth="118">
@@ -107,7 +108,7 @@
                                                 CommandParameter="{Binding}">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="&#xE74D;" Style="{StaticResource FluentGlyphStyle}" FontSize="12" Margin="0,0,4,0" />
-                                                <TextBlock Text="Verwijderen" FontSize="12" VerticalAlignment="Center" />
+                                                <TextBlock Text="{helpers:Tr Common_Remove}" FontSize="12" VerticalAlignment="Center" />
                                             </StackPanel>
                                         </Button>
                                     </DataTemplate>
@@ -116,7 +117,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <TextBlock Text="Geen actieve pins gevonden."
+                    <TextBlock Text="{helpers:Tr AllPins_Empty}"
                                Visibility="{Binding HasNoPins, Converter={StaticResource BoolToVisibility}}"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"
@@ -143,7 +144,7 @@
                         Style="{StaticResource FixedToolbarButtonStyle}"
                         IsCancel="True"
                         Click="CloseButton_Click"
-                        Content="Sluiten" />
+                        Content="{helpers:Tr Common_Close}" />
             </Grid>
         </Grid>
     </Grid>

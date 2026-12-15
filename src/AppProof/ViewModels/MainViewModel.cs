@@ -44,7 +44,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private double _progressValue;
     private double _progressMaximum = 1;
     private bool _isProgressIndeterminate;
-    private string _statusMessage = "Gereed. Klik op Scannen om beschikbare updates op te halen.";
+    private string _statusMessage = Loc.Get("Main_InitialStatus");
     private string _logText = string.Empty;
     private PackageUpdateItem? _selectedPackage;
     private PackageDetails? _selectedDetails;
@@ -95,6 +95,7 @@ public sealed partial class MainViewModel : ViewModelBase
         CopyLogCommand = new RelayCommand(CopyLog, () => !string.IsNullOrEmpty(LogText));
         RestartAsAdminCommand = new RelayCommand(RestartAsAdmin, () => !IsUpdating && !IsPinOperationRunning && IsNotAdministrator);
         InitializeAppUpdateCommands();
+        LocalizationService.Instance.LanguageChanged += OnLocalizationLanguageChanged;
     }
 
     public ObservableCollection<PackageUpdateItem> Updates { get; }
@@ -323,11 +324,11 @@ public sealed partial class MainViewModel : ViewModelBase
 
             if (IsLoadingDetails)
             {
-                return "Laden...";
+                return Loc.Get("Common_Loading");
             }
 
             return string.IsNullOrWhiteSpace(SelectedDetails?.ReleaseDate)
-                ? "Onbekend"
+                ? Loc.Get("Common_Unknown")
                 : SelectedDetails.ReleaseDate;
         }
     }
@@ -338,12 +339,12 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             if (SelectedPackage is null)
             {
-                return "Selecteer een app in de lijst om de release notes, releasedatum en links te bekijken.";
+                return Loc.Get("Main_ReleaseNotesSelectPrompt");
             }
 
             if (IsLoadingDetails)
             {
-                return "Details ophalen via winget show...";
+                return Loc.Get("Main_ReleaseNotesLoading");
             }
 
             if (!string.IsNullOrWhiteSpace(DetailsErrorMessage))
@@ -353,13 +354,13 @@ public sealed partial class MainViewModel : ViewModelBase
 
             return SelectedDetails?.HasReleaseNotes == true
                 ? SelectedDetails.ReleaseNotes!
-                : "Geen release notes beschikbaar voor deze versie.";
+                : Loc.Get("Main_ReleaseNotesUnavailable");
         }
     }
 
     public int SelectedCount => FilteredUpdates.Cast<PackageUpdateItem>().Count(i => i.IsSelected && !i.IsUpdateBlockedByPin);
 
-    public string UpdateButtonText => $"Update selectie ({SelectedCount})";
+    public string UpdateButtonText => Loc.Format("Main_UpdateSelectedButton", SelectedCount);
 
     public string FilterSummaryText
     {
@@ -372,17 +373,23 @@ public sealed partial class MainViewModel : ViewModelBase
 
             var parts = new List<string>
             {
-                visibleCount == 1 ? "1 app zichtbaar" : $"{visibleCount} apps zichtbaar"
+                visibleCount == 1
+                    ? Loc.Format("Main_FilterOneApp", visibleCount)
+                    : Loc.Format("Main_FilterManyApps", visibleCount)
             };
 
             if (hiddenBetaCount > 0)
             {
-                parts.Add(hiddenBetaCount == 1 ? "1 bèta verborgen" : $"{hiddenBetaCount} bèta's verborgen");
+                parts.Add(hiddenBetaCount == 1
+                    ? Loc.Format("Main_FilterOneBeta", hiddenBetaCount)
+                    : Loc.Format("Main_FilterManyBetas", hiddenBetaCount));
             }
 
             if (_allPins.Count > 0)
             {
-                parts.Add(_allPins.Count == 1 ? "1 pin actief" : $"{_allPins.Count} pins actief");
+                parts.Add(_allPins.Count == 1
+                    ? Loc.Format("Main_FilterOnePin", _allPins.Count)
+                    : Loc.Format("Main_FilterManyPins", _allPins.Count));
             }
 
             return string.Join("  |  ", parts);
@@ -423,8 +430,8 @@ public sealed partial class MainViewModel : ViewModelBase
             if (skipAutoScanForHistory)
             {
                 StatusMessage = IsAdministrator
-                    ? "Herstart als Administrator voltooid. Klik op Scannen om updates op te halen."
-                    : "Gereed. Klik op Scannen om beschikbare updates op te halen.";
+                    ? Loc.Get("Main_AdminRestartStatus")
+                    : Loc.Get("Main_InitialStatus");
                 return;
             }
         }
@@ -494,12 +501,12 @@ public sealed partial class MainViewModel : ViewModelBase
         var prompt = AiAssistantService.BuildWebPrompt(SelectedPackage, SelectedDetails);
         if (ClipboardHelper.TrySetText(prompt, out var error))
         {
-            StatusMessage = "Prompt gekopieerd naar klembord";
+            StatusMessage = Loc.Get("Ai_PromptCopied");
             TriggerStatusHighlight();
         }
         else
         {
-            StatusMessage = error ?? "Kon prompt niet naar het klembord kopiëren.";
+            StatusMessage = error ?? Loc.Get("Ai_PromptCopyFailed");
         }
     }
 
@@ -514,7 +521,7 @@ public sealed partial class MainViewModel : ViewModelBase
         _aiAssistantService.TryLaunchLocalCli(tool.Kind, prompt, out var message);
         StatusMessage = message;
         TriggerStatusHighlight();
-        AppendLog($"[Vraag AI] {message}");
+        AppendLog($"[{Loc.Get("Main_AskAi")}] {message}");
     }
 
     public void LoadSnapshot(ScanSnapshot snapshot)
@@ -533,13 +540,15 @@ public sealed partial class MainViewModel : ViewModelBase
                     PinnedVersion = s.PinnedVersion,
                     IsPinned = s.IsPinned
                 };
-                item.Status = item.IsUpdateBlockedByPin ? $"Vastgepind ({item.PinSummary})" : "Beschikbaar";
+                item.Status = item.IsUpdateBlockedByPin
+                    ? Loc.Format("Status_PinnedFormat", item.PinSummary)
+                    : Loc.Get("Status_Available");
                 return item;
             }).ToList(),
             snapshot.Pins);
 
-        var timeText = snapshot.ScannedAt.ToLocalTime().ToString("HH:mm");
-        StatusMessage = $"Achtergrondscan van {timeText} geladen. Klik op Scannen om te verversen.";
+        var timeText = snapshot.ScannedAt.ToLocalTime().ToString("HH:mm", Loc.CurrentCulture);
+        StatusMessage = Loc.Format("Main_SnapshotLoaded", timeText);
     }
 
     public async Task ScanAsync()
@@ -549,8 +558,8 @@ public sealed partial class MainViewModel : ViewModelBase
         IsProgressIndeterminate = true;
         ProgressValue = 0;
         ProgressMaximum = 1;
-        StatusMessage = "Scannen op updates en actieve pins via WinGet...";
-        AppendLog($"=== Scan gestart ({DateTime.Now:HH:mm:ss}) ===");
+        StatusMessage = Loc.Get("Main_ScanningStatus");
+        AppendLog(Loc.Format("Main_ScanLogStart", DateTime.Now.ToString("HH:mm:ss", Loc.CurrentCulture)));
 
         try
         {
@@ -562,15 +571,15 @@ public sealed partial class MainViewModel : ViewModelBase
             var actionableCount = Updates.Count(i => !i.IsUpdateBlockedByPin && (!HideBetaVersions || !BetaVersionFilter.IsPreRelease(i.Id, i.AvailableVersion)));
             StatusMessage = actionableCount switch
             {
-                0 => "Alle niet-vastgepinde apps zijn up-to-date.",
-                1 => "Scan voltooid: 1 update beschikbaar.",
-                _ => $"Scan voltooid: {actionableCount} updates beschikbaar."
+                0 => Loc.Get("Main_ScanUpToDate"),
+                1 => Loc.Get("Main_ScanOneUpdate"),
+                _ => Loc.Format("Main_ScanManyUpdates", actionableCount)
             };
         }
         catch (Exception ex)
         {
-            AppendLog($"Fout tijdens scannen: {ex.Message}");
-            StatusMessage = $"Scannen mislukt: {ex.Message}";
+            AppendLog(Loc.Format("Main_ScanLogError", ex.Message));
+            StatusMessage = Loc.Format("Main_ScanFailed", ex.Message);
         }
         finally
         {
@@ -715,7 +724,7 @@ public sealed partial class MainViewModel : ViewModelBase
             () => _winGetService.AddPinAsync(item.Id, blocking: false, versionMask: null, AppendLog),
             PinType.Pinning,
             pinnedVersion: string.Empty,
-            $"Standaard vastpinnen van {item.Name}...");
+            Loc.Format("Pin_ActionStandard", item.Name));
     }
 
     private async Task PinBlockingAsync(PackageUpdateItem? item)
@@ -730,7 +739,7 @@ public sealed partial class MainViewModel : ViewModelBase
             () => _winGetService.AddPinAsync(item.Id, blocking: true, versionMask: null, AppendLog),
             PinType.Blocking,
             pinnedVersion: string.Empty,
-            $"Alle updates blokkeren voor {item.Name}...");
+            Loc.Format("Pin_ActionBlocking", item.Name));
     }
 
     private async Task PinMajorVersionAsync(PackageUpdateItem? item)
@@ -746,7 +755,7 @@ public sealed partial class MainViewModel : ViewModelBase
             () => _winGetService.AddPinAsync(item.Id, blocking: false, versionMask: mask, AppendLog),
             PinType.Gating,
             pinnedVersion: mask,
-            $"Vastpinnen van {item.Name} op {mask}...");
+            Loc.Format("Pin_ActionMajor", item.Name, mask));
     }
 
     private async Task RemovePinAsync(PackageUpdateItem? item)
@@ -761,7 +770,7 @@ public sealed partial class MainViewModel : ViewModelBase
             () => _winGetService.RemovePinAsync(item.Id, AppendLog),
             PinType.None,
             pinnedVersion: string.Empty,
-            $"Pin verwijderen voor {item.Name}...");
+            Loc.Format("Pin_ActionRemove", item.Name));
     }
 
     private async Task ExecutePinActionAsync(
@@ -798,17 +807,17 @@ public sealed partial class MainViewModel : ViewModelBase
                 }
 
                 ApplyUpdatedPins(updatedPins);
-                StatusMessage = $"Pin-status bijgewerkt voor {item.Name}.";
+                StatusMessage = Loc.Format("Pin_ActionUpdated", item.Name);
             }
             else
             {
-                StatusMessage = $"Pin-actie mislukt voor {item.Name}. Zie het logvenster voor details.";
+                StatusMessage = Loc.Format("Pin_ActionFailed", item.Name);
             }
         }
         catch (Exception ex)
         {
-            AppendLog($"Fout bij pin-actie ({item.Id}): {ex.Message}");
-            StatusMessage = $"Pin-actie mislukt: {ex.Message}";
+            AppendLog(Loc.Format("Pin_ActionLogError", item.Id, ex.Message));
+            StatusMessage = Loc.Format("Pin_ActionError", ex.Message);
         }
         finally
         {
@@ -852,7 +861,7 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             if (!cts.IsCancellationRequested && ReferenceEquals(SelectedPackage, item))
             {
-                DetailsErrorMessage = $"Kon details niet ophalen: {ex.Message}";
+                DetailsErrorMessage = Loc.Format("Main_DetailsFetchFailed", ex.Message);
             }
         }
         finally
@@ -903,7 +912,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
         foreach (var item in queue)
         {
-            item.Status = "Wachten...";
+            item.Status = Loc.Get("Status_Waiting");
             item.ErrorSummary = null;
             item.RowVisualState = PackageRowVisualState.Queued;
         }
@@ -912,7 +921,7 @@ public sealed partial class MainViewModel : ViewModelBase
         var failedCount = 0;
         var rebootNeeded = false;
 
-        AppendLog($"=== Update gestart voor {queue.Count} app(s) ({DateTime.Now:HH:mm:ss}) ===");
+        AppendLog(Loc.Format("Main_UpdateQueueLogStart", queue.Count, DateTime.Now.ToString("HH:mm:ss", Loc.CurrentCulture)));
 
         try
         {
@@ -921,7 +930,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 var item = queue[i];
                 if (ct.IsCancellationRequested)
                 {
-                    item.Status = "Geannuleerd";
+                    item.Status = Loc.Get("Status_Canceled");
                     item.RowVisualState = PackageRowVisualState.Idle;
                     continue;
                 }
@@ -930,12 +939,12 @@ public sealed partial class MainViewModel : ViewModelBase
                 var targetVersion = item.AvailableVersion;
 
                 item.IsBusy = true;
-                item.UpdatePhaseText = "Bijwerken...";
-                item.Status = "Bijwerken...";
+                item.UpdatePhaseText = Loc.Get("Status_Updating");
+                item.Status = Loc.Get("Status_Updating");
                 item.RowVisualState = PackageRowVisualState.Updating;
                 StatusMessage = queue.Count == 1
-                    ? $"Bijwerken: {item.Name}..."
-                    : $"Bijwerken ({i + 1}/{queue.Count}): {item.Name}...";
+                    ? Loc.Format("Main_UpdatingSingle", item.Name)
+                    : Loc.Format("Main_UpdatingBatch", i + 1, queue.Count, item.Name);
                 if (queue.Count > 1)
                 {
                     ProgressValue = i + 0.15;
@@ -996,16 +1005,16 @@ public sealed partial class MainViewModel : ViewModelBase
                 }
                 catch (OperationCanceledException)
                 {
-                    item.Status = "Geannuleerd";
+                    item.Status = Loc.Get("Status_Canceled");
                     item.RowVisualState = PackageRowVisualState.Idle;
                 }
                 catch (Exception ex)
                 {
                     failedCount++;
-                    item.Status = $"Mislukt ({ex.Message})";
+                    item.Status = Loc.Format("Status_FailedParen", ex.Message);
                     item.ErrorSummary = ex.Message;
                     item.RowVisualState = PackageRowVisualState.Failed;
-                    AppendLog($"Fout bij bijwerken {item.Id}: {ex.Message}");
+                    AppendLog(Loc.Format("Main_UpdateLogError", item.Id, ex.Message));
                     RecordUpdateHistory(
                         item.Name,
                         item.Id,
@@ -1025,15 +1034,15 @@ public sealed partial class MainViewModel : ViewModelBase
 
             if (ct.IsCancellationRequested)
             {
-                StatusMessage = $"Update geannuleerd. {updatedCount} bijgewerkt, {failedCount} mislukt.";
+                StatusMessage = Loc.Format("Main_UpdateCanceledSummary", updatedCount, failedCount);
             }
             else if (rebootNeeded)
             {
-                StatusMessage = $"Klaar: {updatedCount} bijgewerkt, {failedCount} mislukt. Herstart de pc later om wijzigingen af te ronden.";
+                StatusMessage = Loc.Format("Main_UpdateDoneRebootSummary", updatedCount, failedCount);
             }
             else
             {
-                StatusMessage = $"Klaar: {updatedCount} bijgewerkt, {failedCount} mislukt.";
+                StatusMessage = Loc.Format("Main_UpdateDoneSummary", updatedCount, failedCount);
             }
 
             TriggerStatusHighlight();
@@ -1075,11 +1084,18 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            AppendLog($"Waarschuwing: kon update niet vastleggen in history.json ({ex.Message}).");
+            AppendLog(Loc.Format("Main_HistoryLogWarning", ex.Message));
         }
     }
 
-    internal static string? DetectUpdatePhaseLabel(string line)
+    internal enum UpdatePhaseKind
+    {
+        Downloading,
+        Verifying,
+        Installing
+    }
+
+    internal static UpdatePhaseKind? DetectUpdatePhaseKind(string line)
     {
         if (string.IsNullOrWhiteSpace(line))
         {
@@ -1089,7 +1105,7 @@ public sealed partial class MainViewModel : ViewModelBase
         if (line.Contains("verified", StringComparison.OrdinalIgnoreCase)
             || line.Contains("geverifieerd", StringComparison.OrdinalIgnoreCase))
         {
-            return "Verifiëren...";
+            return UpdatePhaseKind.Verifying;
         }
 
         if (line.Contains("Starting package install", StringComparison.OrdinalIgnoreCase)
@@ -1097,16 +1113,27 @@ public sealed partial class MainViewModel : ViewModelBase
             || line.Contains("installatie starten", StringComparison.OrdinalIgnoreCase)
             || line.Contains("Installeren", StringComparison.OrdinalIgnoreCase))
         {
-            return "Installeren...";
+            return UpdatePhaseKind.Installing;
         }
 
         if (line.Contains("Downloading", StringComparison.OrdinalIgnoreCase)
             || line.Contains("Downloaden", StringComparison.OrdinalIgnoreCase))
         {
-            return "Downloaden...";
+            return UpdatePhaseKind.Downloading;
         }
 
         return null;
+    }
+
+    internal static string? DetectUpdatePhaseLabel(string line)
+    {
+        return DetectUpdatePhaseKind(line) switch
+        {
+            UpdatePhaseKind.Downloading => Loc.Get("Status_Downloading"),
+            UpdatePhaseKind.Verifying => Loc.Get("Status_Verifying"),
+            UpdatePhaseKind.Installing => Loc.Get("Status_Installing"),
+            _ => null
+        };
     }
 
     private static void UpdateRowPhaseFromOutput(PackageUpdateItem item, string line)
@@ -1136,11 +1163,11 @@ public sealed partial class MainViewModel : ViewModelBase
 
     private void UpdateMultiAppPhaseProgress(int itemIndex, string line)
     {
-        double? nextProgress = DetectUpdatePhaseLabel(line) switch
+        double? nextProgress = DetectUpdatePhaseKind(line) switch
         {
-            "Downloaden..." => itemIndex + 0.30,
-            "Verifiëren..." => itemIndex + 0.50,
-            "Installeren..." => itemIndex + 0.70,
+            UpdatePhaseKind.Downloading => itemIndex + 0.30,
+            UpdatePhaseKind.Verifying => itemIndex + 0.50,
+            UpdatePhaseKind.Installing => itemIndex + 0.70,
             _ => null
         };
         if (nextProgress is double target)
@@ -1214,9 +1241,40 @@ public sealed partial class MainViewModel : ViewModelBase
         if (_updateCts is not null && !_updateCts.IsCancellationRequested)
         {
             _updateCts.Cancel();
-            StatusMessage = "Annuleren aangevraagd... lopende installatie wordt netjes afgerond.";
-            AppendLog("Annuleren aangevraagd door gebruiker.");
+            StatusMessage = Loc.Get("Main_CancelRequestedStatus");
+            AppendLog(Loc.Get("Main_CancelRequestedLog"));
         }
+    }
+
+    private void OnLocalizationLanguageChanged(object? sender, EventArgs e)
+    {
+        foreach (var item in Updates)
+        {
+            item.NotifyLanguageChanged();
+        }
+
+        if (!IsScanning && !IsUpdating)
+        {
+            if (StatusMessage is "Gereed. Klik op Scannen om beschikbare updates op te halen."
+                or "Ready. Click Scan to check for available updates.")
+            {
+                StatusMessage = Loc.Get("Main_InitialStatus");
+            }
+            else if (StatusMessage is "Herstart als Administrator voltooid. Klik op Scannen om updates op te halen."
+                or "Restarted as Administrator. Click Scan to check for updates.")
+            {
+                StatusMessage = Loc.Get("Main_AdminRestartStatus");
+            }
+        }
+
+        OnPropertyChanged(nameof(UpdateButtonText));
+        OnPropertyChanged(nameof(FilterSummaryText));
+        OnPropertyChanged(nameof(ReleaseDateDisplayText));
+        OnPropertyChanged(nameof(ReleaseNotesDisplayText));
+        OnPropertyChanged(nameof(AppUpdateBannerTitle));
+        OnPropertyChanged(nameof(AppUpdateBannerDetail));
+        OnPropertyChanged(nameof(AppUpdatePrimaryButtonText));
+        OnPropertyChanged(nameof(AvailableLocalAiTools));
     }
 
     private void OnUpdateItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -1308,12 +1366,12 @@ public sealed partial class MainViewModel : ViewModelBase
 
         if (ClipboardHelper.TrySetText(LogText, out var error))
         {
-            StatusMessage = "WinGet-log gekopieerd naar klembord.";
+            StatusMessage = Loc.Get("Main_LogCopied");
             TriggerStatusHighlight();
         }
         else
         {
-            StatusMessage = error ?? "Kon log niet naar het klembord kopiëren.";
+            StatusMessage = error ?? Loc.Get("Main_LogCopyFailed");
         }
     }
 
@@ -1330,7 +1388,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Kon link niet openen: {ex.Message}";
+            StatusMessage = Loc.Format("Main_OpenLinkFailed", ex.Message);
         }
     }
 

@@ -35,8 +35,8 @@ public sealed class BackupViewModel : ViewModelBase
     private bool _isRestoring;
     private bool _isLogExpanded;
     private string _logText = string.Empty;
-    private string _statusMessage = "Gereed. Klik op 'Scan deze pc' of laad een bestaand back-upbestand.";
-    private string _sourceSummaryText = "Bron: Nog niet gescand";
+    private string _statusMessage = Loc.Get("Backup_InitialStatus");
+    private string _sourceSummaryText = Loc.Get("Backup_InitialSource");
     private int _selectedWinGetCount;
     private int _visibleWinGetCount;
     private int _visibleManualCount;
@@ -236,10 +236,10 @@ public sealed class BackupViewModel : ViewModelBase
         }
     }
 
-    public string WinGetTabHeader => $"Automatisch (WinGet) — {VisibleWinGetCount}";
-    public string ManualTabHeader => $"Handmatige checklist — {VisibleManualCount}";
-    public string FilterSummaryText => $"{VisibleWinGetCount} WinGet • {VisibleManualCount} handmatig";
-    public string RestoreButtonText => $"Installeer selectie ({SelectedWinGetCount})";
+    public string WinGetTabHeader => Loc.Format("Backup_WinGetTabHeader", VisibleWinGetCount);
+    public string ManualTabHeader => Loc.Format("Backup_ManualTabHeader", VisibleManualCount);
+    public string FilterSummaryText => Loc.Format("Backup_FilterSummary", VisibleWinGetCount, VisibleManualCount);
+    public string RestoreButtonText => Loc.Format("Backup_RestoreButton", SelectedWinGetCount);
     public bool CanRestoreSelected => IsNotBusy && SelectedWinGetCount > 0 && _canRunWinGetOperations();
     public bool CanSaveBackup => IsNotBusy && GetPackagesToSave().Count > 0;
     public bool CanSaveChecklist => IsNotBusy && VisibleManualCount > 0;
@@ -255,7 +255,7 @@ public sealed class BackupViewModel : ViewModelBase
 
         if (!_canRunWinGetOperations())
         {
-            StatusMessage = "Wacht tot de lopende scan of update in het hoofdvenster klaar is.";
+            StatusMessage = Loc.Get("Backup_WaitMainOperation");
             return;
         }
 
@@ -264,7 +264,7 @@ public sealed class BackupViewModel : ViewModelBase
         var ct = _operationCts.Token;
 
         IsScanning = true;
-        StatusMessage = "Geïnstalleerde apps op deze pc worden gescand via WinGet...";
+        StatusMessage = Loc.Get("Backup_ScanningPc");
 
         try
         {
@@ -274,17 +274,17 @@ public sealed class BackupViewModel : ViewModelBase
                 onLog: AppendLog,
                 cancellationToken: ct);
 
-            ApplyBackupData(scanResult, sourceLabel: "Huidige pc");
-            StatusMessage = $"Scan voltooid: {VisibleWinGetCount} WinGet-apps en {VisibleManualCount} handmatige apps zichtbaar.";
+            ApplyBackupData(scanResult, sourceLabel: Loc.Get("Backup_SourceCurrentPc"));
+            StatusMessage = Loc.Format("Backup_ScanCompleted", VisibleWinGetCount, VisibleManualCount);
         }
         catch (OperationCanceledException)
         {
-            StatusMessage = "Scannen van geïnstalleerde apps geannuleerd.";
+            StatusMessage = Loc.Get("Backup_ScanCanceled");
         }
         catch (Exception ex)
         {
-            AppendLog($"[Fout] Back-upscan mislukt: {ex.Message}");
-            StatusMessage = $"Scannen mislukt: {ex.Message}";
+            AppendLog(Loc.Format("Backup_ScanFailedLog", ex.Message));
+            StatusMessage = Loc.Format("Backup_ScanFailed", ex.Message);
         }
         finally
         {
@@ -309,8 +309,8 @@ public sealed class BackupViewModel : ViewModelBase
             sourceType: _lastSourceType);
 
         var fileName = Path.GetFileName(filePath);
-        StatusMessage = $"Back-up opgeslagen naar {fileName} ({packagesToSave.Count} WinGet-apps, {manualToSave.Count} handmatige vermeldingen).";
-        AppendLog($"[Back-up] Opgeslagen: {filePath} ({packagesToSave.Count} WinGet-apps, {manualToSave.Count} handmatig, versies={(IncludeVersions ? "ja" : "nee")}).");
+        StatusMessage = Loc.Format("Backup_SavedStatus", fileName, packagesToSave.Count, manualToSave.Count);
+        AppendLog(Loc.Format("Backup_SavedLog", filePath, packagesToSave.Count, manualToSave.Count, IncludeVersions ? Loc.Get("Backup_Yes") : Loc.Get("Backup_No")));
         return (packagesToSave.Count, manualToSave.Count);
     }
 
@@ -320,9 +320,9 @@ public sealed class BackupViewModel : ViewModelBase
         IncludeVersions = parsed.WinGetPackages.Any(p => !string.IsNullOrWhiteSpace(p.Version));
 
         var fileName = Path.GetFileName(filePath);
-        ApplyBackupData(parsed, sourceLabel: $"Bestand ({fileName})");
-        StatusMessage = $"Back-up geladen uit {fileName}: {VisibleWinGetCount} WinGet-apps en {VisibleManualCount} handmatige apps zichtbaar.";
-        AppendLog($"[Back-up] Geladen: {filePath} ({parsed.WinGetPackages.Count} WinGet-apps, {parsed.ManualApps.Count} handmatig).");
+        ApplyBackupData(parsed, sourceLabel: Loc.Format("Backup_SourceLoadedFile", fileName));
+        StatusMessage = Loc.Format("Backup_LoadedStatus", fileName, VisibleWinGetCount, VisibleManualCount);
+        AppendLog(Loc.Format("Backup_LoadedLog", filePath, parsed.WinGetPackages.Count, parsed.ManualApps.Count));
         return (parsed.WinGetPackages.Count, parsed.ManualApps.Count);
     }
 
@@ -339,7 +339,7 @@ public sealed class BackupViewModel : ViewModelBase
         File.WriteAllText(filePath, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 
         var fileName = Path.GetFileName(filePath);
-        StatusMessage = $"Handmatige checklist opgeslagen naar {fileName} ({visibleManual.Count} apps).";
+        StatusMessage = Loc.Format("Backup_ChecklistSaved", fileName, visibleManual.Count);
         return visibleManual.Count;
     }
 
@@ -352,14 +352,14 @@ public sealed class BackupViewModel : ViewModelBase
 
         if (!_canRunWinGetOperations())
         {
-            StatusMessage = "Wacht tot de lopende scan of update in het hoofdvenster klaar is.";
+            StatusMessage = Loc.Get("Backup_WaitMainOperation");
             return;
         }
 
         var queue = GetCheckedVisiblePackages();
         if (queue.Count == 0)
         {
-            StatusMessage = "Geen apps geselecteerd om te installeren.";
+            StatusMessage = Loc.Get("Backup_NoAppsSelected");
             return;
         }
 
@@ -370,8 +370,8 @@ public sealed class BackupViewModel : ViewModelBase
         IsRestoring = true;
         foreach (var item in queue)
         {
-            item.Status = "Wachten...";
-            item.InstallPhaseText = "Installeren...";
+            item.Status = Loc.Get("Status_Waiting");
+            item.InstallPhaseText = Loc.Get("Status_Installing");
             item.RowVisualState = BackupRowVisualState.Queued;
             item.ErrorSummary = null;
         }
@@ -390,15 +390,15 @@ public sealed class BackupViewModel : ViewModelBase
                 if (ct.IsCancellationRequested)
                 {
                     cancelled = true;
-                    item.Status = "Geannuleerd";
+                    item.Status = Loc.Get("Status_Canceled");
                     item.RowVisualState = BackupRowVisualState.Idle;
                     continue;
                 }
 
-                item.Status = "Installeren...";
-                item.InstallPhaseText = "Installeren...";
+                item.Status = Loc.Get("Status_Installing");
+                item.InstallPhaseText = Loc.Get("Status_Installing");
                 item.RowVisualState = BackupRowVisualState.Installing;
-                StatusMessage = $"Installeren ({i + 1}/{queue.Count}): {item.PackageIdentifier}...";
+                StatusMessage = Loc.Format("Backup_InstallingItem", i + 1, queue.Count, item.PackageIdentifier);
 
                 BackupInstallOutcome outcome;
                 try
@@ -416,16 +416,16 @@ public sealed class BackupViewModel : ViewModelBase
                 catch (OperationCanceledException)
                 {
                     cancelled = true;
-                    item.Status = "Geannuleerd";
+                    item.Status = Loc.Get("Status_Canceled");
                     item.RowVisualState = BackupRowVisualState.Idle;
                     continue;
                 }
                 catch (Exception ex)
                 {
-                    AppendLog($"[Fout] Installeren van {item.PackageIdentifier} mislukt: {ex.Message}");
+                    AppendLog(Loc.Format("Backup_InstallErrorLog", item.PackageIdentifier, ex.Message));
                     outcome = new BackupInstallOutcome(
                         ExitCode: -1,
-                        StatusText: "Mislukt",
+                        StatusText: Loc.Get("Status_FailedBadge"),
                         Succeeded: false,
                         AlreadyInstalled: false,
                         RequiresReboot: false,
@@ -462,7 +462,7 @@ public sealed class BackupViewModel : ViewModelBase
                         AppName = item.PackageIdentifier,
                         PackageId = item.PackageIdentifier,
                         FromVersion = "-",
-                        ToVersion = IncludeVersions && !string.IsNullOrWhiteSpace(item.Version) ? item.Version : "Nieuwste",
+                        ToVersion = IncludeVersions && !string.IsNullOrWhiteSpace(item.Version) ? item.Version : Loc.Get("Common_Latest"),
                         Success = true,
                         ExitCode = outcome.ExitCode,
                         RebootRequired = outcome.RequiresReboot
@@ -479,7 +479,7 @@ public sealed class BackupViewModel : ViewModelBase
                         AppName = item.PackageIdentifier,
                         PackageId = item.PackageIdentifier,
                         FromVersion = "-",
-                        ToVersion = IncludeVersions && !string.IsNullOrWhiteSpace(item.Version) ? item.Version : "Nieuwste",
+                        ToVersion = IncludeVersions && !string.IsNullOrWhiteSpace(item.Version) ? item.Version : Loc.Get("Common_Latest"),
                         Success = false,
                         ExitCode = outcome.ExitCode,
                         RebootRequired = false,
@@ -490,31 +490,31 @@ public sealed class BackupViewModel : ViewModelBase
 
             if (cancelled)
             {
-                StatusMessage = $"Installatie geannuleerd. {installedCount} geïnstalleerd, {alreadyPresentCount} al aanwezig, {failedCount} mislukt.";
+                StatusMessage = Loc.Format("Backup_RestoreCanceled", installedCount, alreadyPresentCount, failedCount);
             }
             else
             {
                 var summaryParts = new List<string>
                 {
-                    $"{installedCount} geïnstalleerd"
+                    Loc.Format("Backup_RestoreInstalledPart", installedCount)
                 };
 
                 if (alreadyPresentCount > 0)
                 {
-                    summaryParts.Add($"{alreadyPresentCount} al aanwezig");
+                    summaryParts.Add(Loc.Format("Backup_RestoreAlreadyPart", alreadyPresentCount));
                 }
 
                 if (rebootCount > 0)
                 {
-                    summaryParts.Add($"{rebootCount} herstart nodig");
+                    summaryParts.Add(Loc.Format("Backup_RestoreRebootPart", rebootCount));
                 }
 
                 if (failedCount > 0)
                 {
-                    summaryParts.Add($"{failedCount} mislukt");
+                    summaryParts.Add(Loc.Format("Backup_RestoreFailedPart", failedCount));
                 }
 
-                StatusMessage = $"Installatie voltooid: {string.Join(", ", summaryParts)}.";
+                StatusMessage = Loc.Format("Backup_RestoreCompleted", string.Join(", ", summaryParts));
             }
         }
         finally
@@ -531,8 +531,8 @@ public sealed class BackupViewModel : ViewModelBase
         if (_operationCts is not null && !_operationCts.IsCancellationRequested)
         {
             StatusMessage = IsRestoring
-                ? "Annuleren aangevraagd... huidige installatie wordt netjes afgerond."
-                : "Scannen wordt geannuleerd...";
+                ? Loc.Get("Backup_CancelRestoring")
+                : Loc.Get("Backup_CancelScanning");
             _operationCts.Cancel();
         }
     }
@@ -606,7 +606,7 @@ public sealed class BackupViewModel : ViewModelBase
         RefreshWinGetView();
         RefreshManualView();
 
-        SourceSummaryText = $"Bron: {sourceLabel} • {WinGetPackages.Count} WinGet-apps, {ManualApps.Count} niet-WinGet vermeldingen";
+        SourceSummaryText = Loc.Format("Backup_SourceSummary", sourceLabel, WinGetPackages.Count, ManualApps.Count);
     }
 
     private static void UpdateRowPhaseFromOutput(BackupPackageItem item, string line)
@@ -666,11 +666,11 @@ public sealed class BackupViewModel : ViewModelBase
 
         if (ClipboardHelper.TrySetText(LogText, out var error))
         {
-            StatusMessage = "WinGet-log gekopieerd naar klembord.";
+            StatusMessage = Loc.Get("Main_LogCopied");
         }
         else
         {
-            StatusMessage = error ?? "Kon log niet naar het klembord kopiëren.";
+            StatusMessage = error ?? Loc.Get("Main_LogCopyFailed");
         }
     }
 
@@ -704,18 +704,18 @@ public sealed class BackupViewModel : ViewModelBase
         var visibleManual = GetVisibleManualApps();
         if (visibleManual.Count == 0)
         {
-            StatusMessage = "Geen handmatige apps om te kopiëren.";
+            StatusMessage = Loc.Get("Backup_NoManualToCopy");
             return;
         }
 
         var text = BackupService.BuildManualChecklistText(visibleManual, _lastDataTimestamp);
         if (ClipboardHelper.TrySetText(text, out var error))
         {
-            StatusMessage = $"Checklist met {visibleManual.Count} apps gekopieerd naar het klembord.";
+            StatusMessage = Loc.Format("Backup_ChecklistCopied", visibleManual.Count);
         }
         else
         {
-            StatusMessage = error ?? "Kopiëren naar klembord is mislukt.";
+            StatusMessage = error ?? Loc.Get("Backup_ClipboardFailed");
         }
     }
 

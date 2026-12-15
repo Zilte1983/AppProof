@@ -52,7 +52,7 @@ public sealed partial class MainViewModel
 
     public string AppUpdateBannerTitle => AvailableAppUpdate is null
         ? string.Empty
-        : $"AppProof v{AvailableAppUpdate.LatestVersion} is beschikbaar (huidig: v{AvailableAppUpdate.CurrentVersion})";
+        : Loc.Format("AppUpdate_BannerTitle", AvailableAppUpdate.LatestVersion, AvailableAppUpdate.CurrentVersion);
 
     public string AppUpdateBannerDetail
     {
@@ -64,14 +64,14 @@ public sealed partial class MainViewModel
             }
 
             return _appUpdateService.DetectInstallMode() == AppInstallMode.Installed
-                ? "Wordt vóór installatie geverifieerd met SHA-256 via GitHub Releases."
-                : "Portable versie — wordt eerst met SHA-256 geverifieerd en veilig opgeslagen.";
+                ? Loc.Get("AppUpdate_BannerDetailInstalled")
+                : Loc.Get("AppUpdate_BannerDetailPortable");
         }
     }
 
     public string AppUpdatePrimaryButtonText => _appUpdateService.DetectInstallMode() == AppInstallMode.Installed
-        ? "Nu bijwerken"
-        : "Download update";
+        ? Loc.Get("AppUpdate_PrimaryUpdateNow")
+        : Loc.Get("AppUpdate_PrimaryDownload");
 
     public AsyncRelayCommand ApplyAppUpdateCommand { get; private set; } = null!;
     public RelayCommand OpenAppReleaseCommand { get; private set; } = null!;
@@ -104,6 +104,8 @@ public sealed partial class MainViewModel
 
     public void CancelBackgroundTasks()
     {
+        LocalizationService.Instance.LanguageChanged -= OnLocalizationLanguageChanged;
+
         try
         {
             if (!_backgroundTasksCts.IsCancellationRequested)
@@ -164,7 +166,7 @@ public sealed partial class MainViewModel
                 {
                     var update = result.UpdateInfo;
                     await DispatchToUiAsync(() => ApplyDetectedAppUpdate(update)).ConfigureAwait(false);
-                    AppendLog($"[AppProof] Nieuwe versie beschikbaar: v{update.LatestVersion} (huidig: v{update.CurrentVersion}).");
+                    AppendLog(Loc.Format("AppUpdate_LogAvailable", update.LatestVersion, update.CurrentVersion));
                 }
             }
         }
@@ -182,9 +184,9 @@ public sealed partial class MainViewModel
         }
 
         IsDownloadingAppUpdate = true;
-        SetBannerDetail($"Update v{AvailableAppUpdate.LatestVersion} voorbereiden...");
+        SetBannerDetail(Loc.Format("Settings_UpdatePreparing", AvailableAppUpdate.LatestVersion));
         StatusMessage = AppUpdateBannerDetail;
-        AppendLog($"[AppProof] Zelf-update gestart naar v{AvailableAppUpdate.LatestVersion}...");
+        AppendLog(Loc.Format("AppUpdate_LogStarted", AvailableAppUpdate.LatestVersion));
 
         try
         {
@@ -207,7 +209,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            var error = $"Zelf-update mislukt: {ex.Message}";
+            var error = Loc.Format("AppUpdate_SelfUpdateFailed", ex.Message);
             SetBannerDetail(error);
             StatusMessage = error;
             AppendLog($"[AppProof] {error}");

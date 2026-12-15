@@ -30,6 +30,8 @@ internal static class WpfTestHost
         {
             // Already set.
         }
+
+        LocalizationService.Instance.SetLanguage(AppLanguage.Dutch);
     }
 
     public static void Run(Action action)

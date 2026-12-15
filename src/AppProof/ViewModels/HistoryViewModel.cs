@@ -157,7 +157,7 @@ public sealed class HistoryViewModel : ViewModelBase
 
         // Step 1: Check available versions in WinGet.
         IsBusy = true;
-        StatusText = $"Beschikbare versies van {entry.AppName} controleren via WinGet...";
+        StatusText = Loc.Format("History_CheckingVersions", entry.AppName);
         try
         {
             var availableVersions = await _winGetService.GetAvailableVersionsAsync(entry.PackageId, _onLog);
@@ -166,11 +166,11 @@ public sealed class HistoryViewModel : ViewModelBase
         catch (Exception ex)
         {
             IsBusy = false;
-            _onLog($"Fout bij controleren van beschikbare versies ({entry.PackageId}): {ex.Message}");
-            StatusText = $"Kon beschikbare versies niet ophalen: {ex.Message}";
+            _onLog(Loc.Format("History_VersionsLogError", entry.PackageId, ex.Message));
+            StatusText = Loc.Format("History_VersionsFetchFailedStatus", ex.Message);
             _infoDialog(
-                "Versiecheck mislukt",
-                $"Kon de beschikbare versies voor {entry.AppName} ({entry.PackageId}) niet ophalen via WinGet.\n\nDetails: {ex.Message}",
+                Loc.Get("History_VersionCheckFailedTitle"),
+                Loc.Format("History_VersionCheckFailedBody", entry.AppName, entry.PackageId, ex.Message),
                 true);
             return;
         }
@@ -179,32 +179,32 @@ public sealed class HistoryViewModel : ViewModelBase
 
         if (string.IsNullOrWhiteSpace(matchedVersion))
         {
-            StatusText = $"Terugzetten niet mogelijk: versie {entry.FromVersion} wordt niet meer aangeboden door WinGet.";
+            StatusText = Loc.Format("History_VersionNotAvailableStatus", entry.FromVersion);
             _infoDialog(
-                "Vorige versie niet beschikbaar",
-                $"Versie {entry.FromVersion} van {entry.AppName} ({entry.PackageId}) wordt niet meer aangeboden door WinGet.\n\nTerugzetten naar deze versie is daarom niet mogelijk.",
+                Loc.Get("History_VersionNotAvailableTitle"),
+                Loc.Format("History_VersionNotAvailableBody", entry.FromVersion, entry.AppName, entry.PackageId),
                 false);
             return;
         }
 
         // Step 2: Explicit warning & confirmation.
-        var confirmMessage =
-            $"Weet je zeker dat je {entry.AppName} wilt terugzetten naar de vorige versie?\n\n" +
-            $"Pakket-ID: {entry.PackageId}\n" +
-            $"Versiesprong: {entry.ToVersion} -> {matchedVersion}\n\n" +
-            $"Waarschuwing: de huidige versie ({entry.ToVersion}) wordt eerst volledig verwijderd voordat versie {matchedVersion} wordt geïnstalleerd. " +
-            $"Bij sommige apps kan dit lokale instellingen of nieuwere bestandsformaten beïnvloeden.";
+        var confirmMessage = Loc.Format(
+            "History_ConfirmRollbackBody",
+            entry.AppName,
+            entry.PackageId,
+            entry.ToVersion,
+            matchedVersion);
 
-        if (!_confirmDialog("Vorige versie terugzetten", confirmMessage, true))
+        if (!_confirmDialog(Loc.Get("History_ConfirmRollbackTitle"), confirmMessage, true))
         {
-            StatusText = "Terugzetten geannuleerd.";
+            StatusText = Loc.Get("History_RollbackCanceled");
             return;
         }
 
         // Step 3: Two-step rollback (uninstall current -> install previous).
         IsBusy = true;
-        StatusText = $"Terugzetten van {entry.AppName} ({entry.ToVersion} -> {matchedVersion})...";
-        _onLog($"=== Rollback gestart: {entry.AppName} ({entry.PackageId}) {entry.ToVersion} -> {matchedVersion} ({DateTime.Now:HH:mm:ss}) ===");
+        StatusText = Loc.Format("History_RollingBackStatus", entry.AppName, entry.ToVersion, matchedVersion);
+        _onLog(Loc.Format("History_RollbackLogStart", entry.AppName, entry.PackageId, entry.ToVersion, matchedVersion, DateTime.Now.ToString("HH:mm:ss", Loc.CurrentCulture)));
 
         RollbackOutcome outcome;
         try
@@ -213,10 +213,10 @@ public sealed class HistoryViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            _onLog($"Fout tijdens rollback van {entry.PackageId}: {ex.Message}");
+            _onLog(Loc.Format("History_RollbackLogError", entry.PackageId, ex.Message));
             outcome = new RollbackOutcome(
                 ExitCode: -1,
-                StatusText: $"Mislukt ({ex.Message})",
+                StatusText: Loc.Format("Status_FailedParen", ex.Message),
                 Succeeded: false,
                 RequiresReboot: false,
                 UninstallSucceeded: false,
@@ -242,7 +242,7 @@ public sealed class HistoryViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            _onLog($"Waarschuwing: kon rollback niet opslaan in history.json ({ex.Message}).");
+            _onLog(Loc.Format("History_RollbackSaveWarning", ex.Message));
         }
 
         ReloadHistory();
@@ -255,10 +255,10 @@ public sealed class HistoryViewModel : ViewModelBase
             }
 
             IsBusy = false;
-            StatusText = $"Terugzetten van {entry.AppName} mislukt: {outcome.StatusText}";
+            StatusText = Loc.Format("History_RollbackFailedStatus", entry.AppName, outcome.StatusText);
             _infoDialog(
-                "Terugzetten mislukt",
-                outcome.ErrorSummary ?? $"Het terugzetten van {entry.AppName} naar versie {matchedVersion} is mislukt (code {outcome.ExitCode}).",
+                Loc.Get("History_RollbackFailedTitle"),
+                outcome.ErrorSummary ?? Loc.Format("History_RollbackFailedDefaultBody", entry.AppName, matchedVersion, outcome.ExitCode),
                 true);
             return;
         }
@@ -266,15 +266,15 @@ public sealed class HistoryViewModel : ViewModelBase
         NeedsMainRefresh = true;
         IsBusy = false;
         StatusText = outcome.RequiresReboot
-            ? $"{entry.AppName} teruggezet naar {matchedVersion} (herstart vereist)."
-            : $"{entry.AppName} succesvol teruggezet naar {matchedVersion}.";
+            ? Loc.Format("History_RollbackSucceededReboot", entry.AppName, matchedVersion)
+            : Loc.Format("History_RollbackSucceeded", entry.AppName, matchedVersion);
 
         // Step 4: Offer immediate blocking pin so the newer version doesn't reappear right away.
-        var pinPrompt = $"Wil je {entry.AppName} nu direct vastpinnen zodat de nieuwere versie niet meteen weer als update verschijnt?";
-        if (_confirmDialog("App direct vastpinnen?", pinPrompt, false))
+        var pinPrompt = Loc.Format("History_PinOfferBody", entry.AppName);
+        if (_confirmDialog(Loc.Get("History_PinOfferTitle"), pinPrompt, false))
         {
             IsBusy = true;
-            StatusText = $"Vastpinnen van {entry.AppName} (alle updates blokkeren)...";
+            StatusText = Loc.Format("History_PinningStatus", entry.AppName);
             try
             {
                 var pinned = await _winGetService.AddPinAsync(
@@ -285,27 +285,27 @@ public sealed class HistoryViewModel : ViewModelBase
 
                 if (pinned)
                 {
-                    StatusText = $"{entry.AppName} teruggezet naar {matchedVersion} en vastgepind.";
+                    StatusText = Loc.Format("History_RollbackAndPinned", entry.AppName, matchedVersion);
                 }
                 else
                 {
-                    StatusText = $"{entry.AppName} teruggezet naar {matchedVersion}, maar vastpinnen is mislukt. Zie het logvenster.";
+                    StatusText = Loc.Format("History_RollbackPinFailed", entry.AppName, matchedVersion);
                 }
 
                 if (_onRefreshMainAsync is not null)
                 {
-                    StatusText = "Hoofdlijst van AppProof verversen...";
+                    StatusText = Loc.Get("History_RefreshingMain");
                     await _onRefreshMainAsync();
                     NeedsMainRefresh = false;
                     StatusText = pinned
-                        ? $"{entry.AppName} teruggezet naar {matchedVersion}, vastgepind en hoofdlijst ververst."
-                        : $"{entry.AppName} teruggezet naar {matchedVersion} en hoofdlijst ververst (vastpinnen mislukt).";
+                        ? Loc.Format("History_RollbackPinnedRefreshed", entry.AppName, matchedVersion)
+                        : Loc.Format("History_RollbackRefreshedPinFailed", entry.AppName, matchedVersion);
                 }
             }
             catch (Exception ex)
             {
-                _onLog($"Fout bij vastpinnen na rollback ({entry.PackageId}): {ex.Message}");
-                StatusText = $"Teruggezet naar {matchedVersion}, maar fout bij vastpinnen: {ex.Message}";
+                _onLog(Loc.Format("History_PinAfterRollbackErrorLog", entry.PackageId, ex.Message));
+                StatusText = Loc.Format("History_RollbackPinErrorStatus", matchedVersion, ex.Message);
             }
             finally
             {
@@ -333,12 +333,12 @@ public sealed class HistoryViewModel : ViewModelBase
         {
             var folder = _historyService.EnsureLogDirectoryExists();
             using var _ = Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
-            StatusText = $"Logmap geopend: {folder}";
+            StatusText = Loc.Format("History_LogFolderOpened", folder);
         }
         catch (Exception ex)
         {
-            StatusText = $"Kon logmap niet openen: {ex.Message}";
-            _infoDialog("Logmap openen mislukt", $"Kon de map met logbestanden niet openen.\n\nDetails: {ex.Message}", true);
+            StatusText = Loc.Format("History_LogFolderOpenFailed", ex.Message);
+            _infoDialog(Loc.Get("History_LogFolderOpenFailedTitle"), Loc.Format("History_LogFolderOpenFailedBody", ex.Message), true);
         }
     }
 
@@ -350,8 +350,8 @@ public sealed class HistoryViewModel : ViewModelBase
         }
 
         if (!_confirmDialog(
-                "Geschiedenis wissen",
-                "Weet je zeker dat je de volledige updategeschiedenis wilt wissen? Dit kan niet ongedaan worden gemaakt.",
+                Loc.Get("History_ClearConfirmTitle"),
+                Loc.Get("History_ClearConfirmBody"),
                 true))
         {
             return;
@@ -361,12 +361,12 @@ public sealed class HistoryViewModel : ViewModelBase
         {
             _historyService.ClearHistory();
             ReloadHistory();
-            StatusText = "Updategeschiedenis gewist.";
+            StatusText = Loc.Get("History_ClearedStatus");
         }
         catch (Exception ex)
         {
-            StatusText = $"Kon geschiedenis niet wissen: {ex.Message}";
-            _infoDialog("Geschiedenis wissen mislukt", $"Kon history.json niet wissen.\n\nDetails: {ex.Message}", true);
+            StatusText = Loc.Format("History_ClearFailedStatus", ex.Message);
+            _infoDialog(Loc.Get("History_ClearFailedTitle"), Loc.Format("History_ClearFailedBody", ex.Message), true);
         }
     }
 
@@ -392,15 +392,15 @@ public sealed class HistoryViewModel : ViewModelBase
         var visible = FilteredEntries.Cast<HistoryEntry>().Count();
         if (Entries.Count == 0)
         {
-            StatusText = "Nog geen updates of rollbacks vastgelegd.";
+            StatusText = Loc.Get("History_Empty");
         }
         else if (visible == Entries.Count)
         {
-            StatusText = Entries.Count == 1 ? "1 logregel gevonden." : $"{Entries.Count} logregels gevonden.";
+            StatusText = Entries.Count == 1 ? Loc.Get("History_CountOne") : Loc.Format("History_CountMany", Entries.Count);
         }
         else
         {
-            StatusText = $"{visible} van {Entries.Count} logregels zichtbaar.";
+            StatusText = Loc.Format("History_CountFiltered", visible, Entries.Count);
         }
     }
 }

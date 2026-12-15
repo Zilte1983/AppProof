@@ -54,7 +54,7 @@ public sealed class AllPinsViewModel : ViewModelBase
     public async Task RefreshAsync()
     {
         IsBusy = true;
-        StatusText = "Actieve pins ophalen...";
+        StatusText = Loc.Get("AllPins_Fetching");
         try
         {
             var fresh = await _winGetService.GetPinsAsync(_onLog);
@@ -69,7 +69,7 @@ public sealed class AllPinsViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            StatusText = $"Fout bij ophalen pins: {ex.Message}";
+            StatusText = Loc.Format("AllPins_FetchFailed", ex.Message);
         }
         finally
         {
@@ -85,7 +85,7 @@ public sealed class AllPinsViewModel : ViewModelBase
         }
 
         IsBusy = true;
-        StatusText = $"Pin verwijderen voor {pin.Name}...";
+        StatusText = Loc.Format("AllPins_Removing", pin.Name);
         try
         {
             var removed = await _winGetService.RemovePinAsync(pin.Id, _onLog);
@@ -94,16 +94,16 @@ public sealed class AllPinsViewModel : ViewModelBase
                 Pins.Remove(pin);
                 PinsChanged = true;
                 OnPropertyChanged(nameof(HasNoPins));
-                StatusText = $"Pin verwijderd voor {pin.Name}.";
+                StatusText = Loc.Format("AllPins_Removed", pin.Name);
             }
             else
             {
-                StatusText = $"Kon pin niet verwijderen voor {pin.Name}.";
+                StatusText = Loc.Format("AllPins_RemoveFailed", pin.Name);
             }
         }
         catch (Exception ex)
         {
-            StatusText = $"Fout bij verwijderen pin: {ex.Message}";
+            StatusText = Loc.Format("AllPins_RemoveError", ex.Message);
         }
         finally
         {
@@ -115,9 +115,9 @@ public sealed class AllPinsViewModel : ViewModelBase
     {
         StatusText = Pins.Count switch
         {
-            0 => "Er zijn momenteel geen actieve pins ingesteld.",
-            1 => "1 actieve pin gevonden.",
-            _ => $"{Pins.Count} actieve pins gevonden."
+            0 => Loc.Get("AllPins_StatusNone"),
+            1 => Loc.Get("AllPins_StatusOne"),
+            _ => Loc.Format("AllPins_StatusMany", Pins.Count)
         };
     }
 }

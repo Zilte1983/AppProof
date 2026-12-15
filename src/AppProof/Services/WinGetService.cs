@@ -315,11 +315,11 @@ public sealed class WinGetService
 
             return new RollbackOutcome(
                 ExitCode: uninstallResult.ExitCode,
-                StatusText: $"Verwijderen mislukt (code {uninstallResult.ExitCode})",
+                StatusText: Loc.Format("WinGet_UninstallFailedStatus", uninstallResult.ExitCode),
                 Succeeded: false,
                 RequiresReboot: false,
                 UninstallSucceeded: false,
-                ErrorSummary: $"Huidige versie kon niet worden verwijderd: {reason}");
+                ErrorSummary: Loc.Format("WinGet_UninstallFailedError", reason));
         }
 
         // Step 2: Install exact matched previous version.
@@ -355,16 +355,16 @@ public sealed class WinGetService
 
             return new RollbackOutcome(
                 ExitCode: installResult.ExitCode,
-                StatusText: $"Herinstallatie mislukt (code {installResult.ExitCode})",
+                StatusText: Loc.Format("WinGet_ReinstallFailedStatus", installResult.ExitCode),
                 Succeeded: false,
                 RequiresReboot: requiresReboot,
                 UninstallSucceeded: true,
-                ErrorSummary: $"Huidige versie is verwijderd, maar installatie van {targetVersion} is mislukt: {reason}");
+                ErrorSummary: Loc.Format("WinGet_ReinstallFailedError", targetVersion, reason));
         }
 
         return new RollbackOutcome(
             ExitCode: installResult.ExitCode,
-            StatusText: requiresReboot ? "Teruggezet (herstart vereist)" : "Teruggezet",
+            StatusText: requiresReboot ? Loc.Get("WinGet_RolledBackReboot") : Loc.Get("WinGet_RolledBack"),
             Succeeded: true,
             RequiresReboot: requiresReboot,
             UninstallSucceeded: true,
@@ -373,9 +373,9 @@ public sealed class WinGetService
 
     public static UpgradeOutcome MapUpgradeOutcome(int exitCode) => exitCode switch
     {
-        ExitCodeSuccess => new UpgradeOutcome(exitCode, "Bijgewerkt", Succeeded: true, RequiresReboot: false),
-        ExitCodeRebootRequired => new UpgradeOutcome(exitCode, "Bijgewerkt (herstart later nodig)", Succeeded: true, RequiresReboot: true),
-        _ => new UpgradeOutcome(exitCode, $"Mislukt (code {exitCode})", Succeeded: false, RequiresReboot: false)
+        ExitCodeSuccess => new UpgradeOutcome(exitCode, Loc.Get("Status_Updated"), Succeeded: true, RequiresReboot: false),
+        ExitCodeRebootRequired => new UpgradeOutcome(exitCode, Loc.Get("Status_UpdatedRebootNeeded"), Succeeded: true, RequiresReboot: true),
+        _ => new UpgradeOutcome(exitCode, Loc.Format("Status_FailedCode", exitCode), Succeeded: false, RequiresReboot: false)
     };
 
     public static void ApplyPinsToUpdates(IReadOnlyList<PackageUpdateItem> updates, IReadOnlyList<PackagePinInfo> pins)
@@ -395,11 +395,11 @@ public sealed class WinGetService
                 item.IsPinned = true;
                 if (item.IsUpdateBlockedByPin)
                 {
-                    item.Status = $"Vastgepind ({item.PinSummary})";
+                    item.Status = Loc.Format("Status_PinnedFormat", item.PinSummary);
                 }
-                else if (item.Status.StartsWith("Vastgepind", StringComparison.OrdinalIgnoreCase))
+                else if (IsPinnedStatus(item))
                 {
-                    item.Status = "Beschikbaar";
+                    item.Status = Loc.Get("Status_Available");
                 }
             }
             else
@@ -407,13 +407,19 @@ public sealed class WinGetService
                 item.IsPinned = false;
                 item.PinType = PinType.None;
                 item.PinnedVersion = string.Empty;
-                if (item.Status.StartsWith("Vastgepind", StringComparison.OrdinalIgnoreCase))
+                if (IsPinnedStatus(item))
                 {
-                    item.Status = "Beschikbaar";
+                    item.Status = Loc.Get("Status_Available");
                 }
             }
         }
     }
+
+    private static bool IsPinnedStatus(PackageUpdateItem item)
+        => item.RowVisualState == PackageRowVisualState.Pinned
+            || item.Status.StartsWith("Vastgepind", StringComparison.OrdinalIgnoreCase)
+            || item.Status.StartsWith("Pinned", StringComparison.OrdinalIgnoreCase)
+            || item.Status.StartsWith(Loc.Get("Status_PinnedPrefix"), StringComparison.OrdinalIgnoreCase);
 
     private async Task<List<string>> GetOrExportInstalledPackageIdsAsync(
         bool forceRefresh,
@@ -445,7 +451,7 @@ public sealed class WinGetService
         try
         {
             string[] args = ["export", "-o", tempFile, "--accept-source-agreements", "--disable-interactivity"];
-            onLog?.Invoke("> winget export (afgebroken Pakket-ID's aanvullen)");
+            onLog?.Invoke(Loc.Get("WinGet_ExportLog"));
 
             await _processRunner.RunAsync(
                 "winget",
@@ -464,7 +470,7 @@ public sealed class WinGetService
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            onLog?.Invoke("Waarschuwing: aanvullen van afgebroken ID's duurde te lang en is overgeslagen.");
+            onLog?.Invoke(Loc.Get("WinGet_ExportTimeoutWarning"));
             return [];
         }
         catch (OperationCanceledException)
@@ -473,7 +479,7 @@ public sealed class WinGetService
         }
         catch (Exception ex)
         {
-            onLog?.Invoke($"Waarschuwing: kon afgebroken ID's niet aanvullen ({ex.Message})");
+            onLog?.Invoke(Loc.Format("WinGet_ExportErrorWarning", ex.Message));
             return [];
         }
         finally

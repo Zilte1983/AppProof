@@ -33,19 +33,19 @@ public sealed class CleanupService
         }
 
         NotificationService.UninstallToastRegistration();
-        messages.Add("Windows-meldingsregistratie opgeruimd.");
+        messages.Add(Loc.Get("Cleanup_ToastCleaned"));
 
         if (deleteSettings)
         {
             try
             {
                 _settingsService.DeleteAppDataDirectory();
-                messages.Add("Instellingen en scancache verwijderd.");
+                messages.Add(Loc.Get("Cleanup_DataDeleted"));
             }
             catch (Exception ex)
             {
                 allOk = false;
-                messages.Add($"Kon instellingenmap niet volledig verwijderen: {ex.Message}");
+                messages.Add(Loc.Format("Cleanup_DataDeleteFailed", ex.Message));
             }
         }
 
