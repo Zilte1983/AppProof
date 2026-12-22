@@ -29,6 +29,8 @@ public sealed class RelayCommand : ICommand
 
 public sealed class AsyncRelayCommand : ICommand
 {
+    public static Action<Exception>? UnhandledExceptionHandler { get; set; }
+
     private readonly Func<object?, Task> _execute;
     private readonly Func<object?, bool>? _canExecute;
     private bool _isExecuting;
@@ -50,7 +52,14 @@ public sealed class AsyncRelayCommand : ICommand
 
     public async void Execute(object? parameter)
     {
-        await ExecuteAsync(parameter);
+        try
+        {
+            await ExecuteAsync(parameter);
+        }
+        catch (Exception ex)
+        {
+            UnhandledExceptionHandler?.Invoke(ex);
+        }
     }
 
     public async Task ExecuteAsync(object? parameter)

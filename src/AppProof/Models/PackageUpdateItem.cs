@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.IO;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using AppProof.Services;
@@ -28,6 +29,8 @@ public sealed partial class PackageUpdateItem : INotifyPropertyChanged
     private string _status = Loc.Get("Status_Available");
     private string _updatePhaseText = Loc.Get("Status_Updating");
     private string? _errorSummary;
+    private string? _lastLogFilePath;
+    private int? _lastExitCode;
     private PackageRowVisualState _rowVisualState = PackageRowVisualState.Idle;
     private bool _isBusy;
 
@@ -204,7 +207,62 @@ public sealed partial class PackageUpdateItem : INotifyPropertyChanged
                 _errorSummary = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(StatusCellTooltip));
+                OnPropertyChanged(nameof(FailureDetailText));
             }
+        }
+    }
+
+    public string? LastLogFilePath
+    {
+        get => _lastLogFilePath;
+        set
+        {
+            if (_lastLogFilePath != value)
+            {
+                _lastLogFilePath = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(HasLogFile));
+            }
+        }
+    }
+
+    public int? LastExitCode
+    {
+        get => _lastExitCode;
+        set
+        {
+            if (_lastExitCode != value)
+            {
+                _lastExitCode = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(FailureDetailText));
+            }
+        }
+    }
+
+    public bool HasFailureDetails => RowVisualState == PackageRowVisualState.Failed;
+
+    public bool HasLogFile => !string.IsNullOrWhiteSpace(LastLogFilePath) && File.Exists(LastLogFilePath);
+
+    public string FailureDetailText
+    {
+        get
+        {
+            if (RowVisualState != PackageRowVisualState.Failed)
+            {
+                return string.Empty;
+            }
+
+            if (!string.IsNullOrWhiteSpace(ErrorSummary))
+            {
+                return LastExitCode.HasValue
+                    ? Loc.Format("Main_FailureDetailWithCode", ErrorSummary, LastExitCode.Value)
+                    : ErrorSummary;
+            }
+
+            return LastExitCode.HasValue
+                ? Loc.Format("WinGet_ErrorExitCode", LastExitCode.Value)
+                : Status;
         }
     }
 
@@ -218,6 +276,8 @@ public sealed partial class PackageUpdateItem : INotifyPropertyChanged
                 _rowVisualState = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(StatusCellTooltip));
+                OnPropertyChanged(nameof(HasFailureDetails));
+                OnPropertyChanged(nameof(FailureDetailText));
             }
         }
     }
@@ -294,7 +354,9 @@ public sealed partial class PackageUpdateItem : INotifyPropertyChanged
     {
         PackageRowVisualState.Succeeded => Loc.Get("Status_CellTooltipSucceeded"),
         PackageRowVisualState.RebootRequired => Loc.Get("Status_CellTooltipReboot"),
-        PackageRowVisualState.Failed => !string.IsNullOrWhiteSpace(ErrorSummary) ? $"{Status}: {ErrorSummary}" : Status,
+        PackageRowVisualState.Failed => !string.IsNullOrWhiteSpace(ErrorSummary)
+            ? Loc.Format("Status_CellTooltipFailedWithError", Status, ErrorSummary)
+            : Loc.Format("Status_CellTooltipFailed", Status),
         PackageRowVisualState.Updating => Loc.Format("Status_CellTooltipUpdating", UpdatePhaseText),
         PackageRowVisualState.Queued => Loc.Get("Status_CellTooltipQueued"),
         PackageRowVisualState.Pinned => PinTooltip,
@@ -337,6 +399,7 @@ public sealed partial class PackageUpdateItem : INotifyPropertyChanged
         OnPropertyChanged(nameof(PinChoiceLabel));
         OnPropertyChanged(nameof(PinTooltip));
         OnPropertyChanged(nameof(StatusCellTooltip));
+        OnPropertyChanged(nameof(FailureDetailText));
     }
 
     /// <summary>

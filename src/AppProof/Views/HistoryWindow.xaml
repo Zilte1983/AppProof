@@ -27,6 +27,7 @@
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <!-- Header -->
@@ -242,8 +243,66 @@
                 </Grid>
             </Border>
 
+            <!-- Failure details strip (visible when a failed history row is selected) -->
+            <Border x:Name="HistoryFailureBanner"
+                    Grid.Row="3"
+                    Margin="0,10,0,0"
+                    Padding="10,8"
+                    CornerRadius="8"
+                    Background="{DynamicResource AppProofDangerBgBrush}"
+                    BorderBrush="{DynamicResource AppProofDangerBrush}"
+                    BorderThickness="1"
+                    Visibility="{Binding HasSelectedFailure, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="148" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="128" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0"
+                               Text="&#xE783;"
+                               FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                               FontSize="14"
+                               Foreground="{DynamicResource AppProofDangerBrush}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0" />
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{helpers:Tr History_FailureBannerTitle}"
+                                   FontWeight="SemiBold"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource AppProofDangerBrush}" />
+                        <TextBlock Text="{Binding SelectedFailureDetailText}"
+                                   Foreground="{DynamicResource AppProofTextPrimaryBrush}"
+                                   FontSize="11.5"
+                                   TextWrapping="Wrap"
+                                   Margin="0,2,0,0" />
+                    </StackPanel>
+
+                    <Button x:Name="HistoryOpenLogFileButton"
+                            Grid.Column="3"
+                            Width="148"
+                            Height="30"
+                            Style="{StaticResource FixedToolbarButtonStyle}"
+                            Command="{Binding OpenSelectedLogFileCommand}"
+                            Content="{helpers:Tr History_OpenLogFileButton}" />
+
+                    <Button x:Name="HistoryCopyErrorButton"
+                            Grid.Column="5"
+                            Width="128"
+                            Height="30"
+                            Style="{StaticResource FixedToolbarButtonStyle}"
+                            Command="{Binding CopySelectedErrorCommand}"
+                            Content="{helpers:Tr History_CopyErrorButton}" />
+                </Grid>
+            </Border>
+
             <!-- Busy progress indicator -->
-            <ProgressBar Grid.Row="3"
+            <ProgressBar Grid.Row="4"
                          Margin="0,10,0,0"
                          Height="10"
                          IsIndeterminate="{Binding IsBusy, Mode=OneWay}">
@@ -260,7 +319,7 @@
             </ProgressBar>
 
             <!-- Footer -->
-            <Grid Grid.Row="4" Margin="0,12,0,0">
+            <Grid Grid.Row="5" Margin="0,12,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="156" />
                     <ColumnDefinition Width="8" />

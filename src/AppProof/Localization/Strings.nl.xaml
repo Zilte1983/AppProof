@@ -135,6 +135,19 @@
     <sys:String x:Key="Status_CellTooltipReboot">Bijgewerkt — herstart Windows later om de wijziging af te ronden.</sys:String>
     <sys:String x:Key="Status_CellTooltipUpdating">{0} (zie Live WinGet-log voor details)</sys:String>
     <sys:String x:Key="Status_CellTooltipQueued">Staat in de wachtrij om bijgewerkt te worden.</sys:String>
+    <sys:String x:Key="Status_CellTooltipFailed">{0} — klik op Mislukt om foutdetails en het logboek te bekijken.</sys:String>
+    <sys:String x:Key="Status_CellTooltipFailedWithError">{0}: {1} (klik voor foutdetails en logboek)</sys:String>
+    <sys:String x:Key="Main_FailureBannerTitle">Update mislukt</sys:String>
+    <sys:String x:Key="Main_FailureDetailWithCode">{0} (exitcode {1})</sys:String>
+    <sys:String x:Key="Main_FailureViewLogButton">Bekijk log</sys:String>
+    <sys:String x:Key="Main_FailureCopyErrorButton">Kopieer fout</sys:String>
+    <sys:String x:Key="Main_FailureLogSaved">Foutlog voor {0} opgeslagen: {1}</sys:String>
+    <sys:String x:Key="Main_FailureLogOpened">Logbestand geopend: {0}</sys:String>
+    <sys:String x:Key="Main_FailureLogOpenFailed">Kon logbestand niet openen: {0}</sys:String>
+    <sys:String x:Key="Main_FailureCopied">Foutdetails gekopieerd naar klembord.</sys:String>
+    <sys:String x:Key="App_UnexpectedErrorTitle">Onverwachte fout — AppProof</sys:String>
+    <sys:String x:Key="App_UnexpectedErrorBody">Er is een onverwachte fout opgetreden en afgevangen zodat AppProof niet direct afsluit.&#10;&#10;Fout: {0}&#10;&#10;Crashlog opgeslagen in:&#10;{1}</sys:String>
+    <sys:String x:Key="App_UnexpectedErrorBodyNoFile">Er is een onverwachte fout opgetreden:&#10;&#10;{0}</sys:String>
     <sys:String x:Key="Main_UpdateQueueLogStart">=== Update gestart voor {0} app(s) ({1}) ===</sys:String>
     <sys:String x:Key="Main_UpdatingSingle">Bijwerken: {0}...</sys:String>
     <sys:String x:Key="Main_UpdatingBatch">Bijwerken ({0}/{1}): {2}...</sys:String>
@@ -406,6 +419,12 @@
     <sys:String x:Key="History_Empty">Nog geen updates of rollbacks vastgelegd.</sys:String>
     <sys:String x:Key="History_NoSearchResults">Geen overeenkomende logregels gevonden voor deze zoekopdracht.</sys:String>
     <sys:String x:Key="History_OpenLogFolderButton">Open logmap</sys:String>
+    <sys:String x:Key="History_FailureBannerTitle">Foutdetails van geselecteerde actie</sys:String>
+    <sys:String x:Key="History_OpenLogFileButton">Open logbestand</sys:String>
+    <sys:String x:Key="History_CopyErrorButton">Kopieer fout</sys:String>
+    <sys:String x:Key="History_LogFileOpened">Logbestand geopend: {0}</sys:String>
+    <sys:String x:Key="History_LogFileOpenFailed">Kon logbestand niet openen: {0}</sys:String>
+    <sys:String x:Key="History_ErrorCopied">Foutdetails gekopieerd naar klembord.</sys:String>
     <sys:String x:Key="History_ClearHistoryButton">Geschiedenis wissen</sys:String>
     <sys:String x:Key="History_StatusSucceeded">Geslaagd</sys:String>
     <sys:String x:Key="History_StatusRebootRequired">Herstart vereist</sys:String>
@@ -512,5 +531,12 @@
     <sys:String x:Key="WinGet_ExportTimeoutWarning">Waarschuwing: aanvullen van afgebroken ID's duurde te lang en is overgeslagen.</sys:String>
     <sys:String x:Key="WinGet_ExportErrorWarning">Waarschuwing: kon afgebroken ID's niet aanvullen ({0})</sys:String>
     <sys:String x:Key="WinGet_ErrorCanceled">Geannuleerd door gebruiker (UAC-prompt of installatie afgebroken).</sys:String>
+    <sys:String x:Key="WinGet_ErrorAccessDenied">Toegang geweigerd. Herstart AppProof als Administrator en probeer opnieuw.</sys:String>
+    <sys:String x:Key="WinGet_ErrorInstallerFatal">Installatieprogramma gestopt met fout 1603 (app mogelijk nog actief of onvoldoende rechten/schijfruimte).</sys:String>
+    <sys:String x:Key="WinGet_ErrorAnotherInstallRunning">Er loopt al een andere Windows-installatie (code 1618). Wacht even en probeer opnieuw.</sys:String>
+    <sys:String x:Key="WinGet_ErrorHashMismatch">Bestandsverificatie (SHA-256 hash) van de installer is mislukt. De uitgever heeft het bestand mogelijk recent aangepast.</sys:String>
+    <sys:String x:Key="WinGet_ErrorDownloadFailed">Downloaden van het installatiepakket is mislukt. Controleer je internetverbinding of probeer later opnieuw.</sys:String>
+    <sys:String x:Key="WinGet_ErrorNoApplicableUpgrade">Geen geschikte update gevonden voor deze geïnstalleerde versie.</sys:String>
+    <sys:String x:Key="WinGet_ErrorAlreadyInstalled">Deze versie is al geïnstalleerd.</sys:String>
     <sys:String x:Key="WinGet_ErrorExitCode">WinGet afgesloten met code {0}.</sys:String>
 </ResourceDictionary>

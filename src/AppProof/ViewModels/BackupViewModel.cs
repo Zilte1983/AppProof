@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Data;
+using System.Windows.Threading;
 using AppProof.Models;
 using AppProof.Services;
 
@@ -12,14 +13,17 @@ namespace AppProof.ViewModels;
 public sealed class BackupViewModel : ViewModelBase
 {
     private const int MaxLogLength = 250_000;
+    private static readonly TimeSpan BackgroundLogFlushInterval = TimeSpan.FromMilliseconds(75);
 
     private readonly BackupService _backupService;
     private readonly HistoryService _historyService;
+    private readonly DiagnosticLogService _diagnosticLogService;
     private readonly Action<string> _onLog;
     private readonly Func<bool> _canRunWinGetOperations;
 
     private readonly object _logLock = new();
     private readonly StringBuilder _logBuilder = new();
+    private int _logFlushScheduled;
 
     private CancellationTokenSource? _operationCts;
     private string? _lastSourceArgument;
@@ -49,6 +53,7 @@ public sealed class BackupViewModel : ViewModelBase
     {
         _backupService = backupService;
         _historyService = historyService;
+        _diagnosticLogService = new DiagnosticLogService(historyService.AppDataDirectory);
         _onLog = onLog;
         _canRunWinGetOperations = canRunWinGetOperations;
 
@@ -400,6 +405,13 @@ public sealed class BackupViewModel : ViewModelBase
                 item.RowVisualState = BackupRowVisualState.Installing;
                 StatusMessage = Loc.Format("Backup_InstallingItem", i + 1, queue.Count, item.PackageIdentifier);
 
+                using var logSession = _diagnosticLogService.StartOperationLog(
+                    "restore",
+                    item.PackageIdentifier,
+                    item.PackageIdentifier,
+                    "-",
+                    IncludeVersions && !string.IsNullOrWhiteSpace(item.Version) ? item.Version : Loc.Get("Common_Latest"));
+
                 BackupInstallOutcome outcome;
                 try
                 {
@@ -408,6 +420,7 @@ public sealed class BackupViewModel : ViewModelBase
                         useSavedVersion: IncludeVersions,
                         onLog: line =>
                         {
+                            logSession.WriteLine(line);
                             AppendLog(line);
                             UpdateRowPhaseFromOutput(item, line);
                         },
@@ -416,12 +429,14 @@ public sealed class BackupViewModel : ViewModelBase
                 catch (OperationCanceledException)
                 {
                     cancelled = true;
+                    logSession.WriteFooter(succeeded: false, exitCode: -1, errorSummary: Loc.Get("Status_Canceled"));
                     item.Status = Loc.Get("Status_Canceled");
                     item.RowVisualState = BackupRowVisualState.Idle;
                     continue;
                 }
                 catch (Exception ex)
                 {
+                    logSession.WriteLine($"[Exception] {ex}");
                     AppendLog(Loc.Format("Backup_InstallErrorLog", item.PackageIdentifier, ex.Message));
                     outcome = new BackupInstallOutcome(
                         ExitCode: -1,
@@ -432,6 +447,7 @@ public sealed class BackupViewModel : ViewModelBase
                         ErrorSummary: ex.Message);
                 }
 
+                logSession.WriteFooter(outcome.Succeeded || outcome.AlreadyInstalled, outcome.ExitCode, outcome.ErrorSummary);
                 item.Status = outcome.StatusText;
                 item.ErrorSummary = outcome.ErrorSummary;
 
@@ -465,7 +481,8 @@ public sealed class BackupViewModel : ViewModelBase
                         ToVersion = IncludeVersions && !string.IsNullOrWhiteSpace(item.Version) ? item.Version : Loc.Get("Common_Latest"),
                         Success = true,
                         ExitCode = outcome.ExitCode,
-                        RebootRequired = outcome.RequiresReboot
+                        RebootRequired = outcome.RequiresReboot,
+                        LogFilePath = logSession.FilePath
                     });
                 }
                 else
@@ -483,7 +500,8 @@ public sealed class BackupViewModel : ViewModelBase
                         Success = false,
                         ExitCode = outcome.ExitCode,
                         RebootRequired = false,
-                        ErrorSummary = outcome.ErrorSummary
+                        ErrorSummary = outcome.ErrorSummary,
+                        LogFilePath = logSession.FilePath
                     });
                 }
             }
@@ -519,6 +537,7 @@ public sealed class BackupViewModel : ViewModelBase
         }
         finally
         {
+            FlushPendingLog();
             IsRestoring = false;
             _operationCts?.Dispose();
             _operationCts = null;
@@ -546,15 +565,35 @@ public sealed class BackupViewModel : ViewModelBase
 
         _onLog(line);
 
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess())
+        {
+            string snapshot;
+            lock (_logLock)
+            {
+                AppendToLogBuilderLocked(line);
+                snapshot = _logBuilder.ToString();
+            }
+
+            LogText = snapshot;
+            return;
+        }
+
+        lock (_logLock)
+        {
+            AppendToLogBuilderLocked(line);
+        }
+
+        ScheduleBackgroundLogFlush(dispatcher);
+    }
+
+    public void FlushPendingLog()
+    {
+        Interlocked.Exchange(ref _logFlushScheduled, 0);
+
         string snapshot;
         lock (_logLock)
         {
-            _logBuilder.AppendLine(line);
-            if (_logBuilder.Length > MaxLogLength)
-            {
-                _logBuilder.Remove(0, _logBuilder.Length - MaxLogLength);
-            }
-
             snapshot = _logBuilder.ToString();
         }
 
@@ -563,10 +602,58 @@ public sealed class BackupViewModel : ViewModelBase
         {
             LogText = snapshot;
         }
-        else
+        else if (!dispatcher.HasShutdownStarted && !dispatcher.HasShutdownFinished)
         {
-            dispatcher.BeginInvoke(() => LogText = snapshot);
+            dispatcher.BeginInvoke(DispatcherPriority.Background, () => LogText = snapshot);
         }
+    }
+
+    private void AppendToLogBuilderLocked(string line)
+    {
+        _logBuilder.AppendLine(line);
+        if (_logBuilder.Length > MaxLogLength)
+        {
+            _logBuilder.Remove(0, _logBuilder.Length - MaxLogLength);
+        }
+    }
+
+    private void ScheduleBackgroundLogFlush(Dispatcher dispatcher)
+    {
+        if (dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+        {
+            return;
+        }
+
+        if (Interlocked.Exchange(ref _logFlushScheduled, 1) != 0)
+        {
+            return;
+        }
+
+        _ = Task.Delay(BackgroundLogFlushInterval).ContinueWith(
+            _ =>
+            {
+                Interlocked.Exchange(ref _logFlushScheduled, 0);
+                if (dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+                {
+                    return;
+                }
+
+                string snapshot;
+                lock (_logLock)
+                {
+                    snapshot = _logBuilder.ToString();
+                }
+
+                try
+                {
+                    dispatcher.BeginInvoke(DispatcherPriority.Background, () => LogText = snapshot);
+                }
+                catch
+                {
+                    // Ignore shutdown races.
+                }
+            },
+            TaskScheduler.Default);
     }
 
     public IReadOnlyList<BackupPackageItem> GetCheckedVisiblePackages()

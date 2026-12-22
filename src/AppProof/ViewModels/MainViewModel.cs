@@ -1,9 +1,11 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Data;
+using System.Windows.Threading;
 using AppProof.Models;
 using AppProof.Services;
 
@@ -12,6 +14,7 @@ namespace AppProof.ViewModels;
 public sealed partial class MainViewModel : ViewModelBase
 {
     private const int MaxLogLength = 160_000;
+    private static readonly TimeSpan BackgroundLogFlushInterval = TimeSpan.FromMilliseconds(75);
 
     private readonly WinGetService _winGetService;
     private readonly SettingsService _settingsService;
@@ -21,6 +24,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private readonly AiAssistantService _aiAssistantService;
     private readonly BackupService _backupService;
     private readonly AppUpdateService _appUpdateService;
+    private readonly DiagnosticLogService _diagnosticLogService;
     private readonly AppSettings _settings;
     private readonly StringBuilder _logBuilder = new();
     private readonly object _logLock = new();
@@ -29,6 +33,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private CancellationTokenSource? _updateCts;
     private CancellationTokenSource? _statusHighlightCts;
     private int _cliDetectionStarted;
+    private int _logFlushScheduled;
 
     private List<PackagePinInfo> _allPins = [];
     private IReadOnlyList<LocalAiCliTool> _availableLocalAiTools = [];
@@ -58,7 +63,8 @@ public sealed partial class MainViewModel : ViewModelBase
         HistoryService? historyService = null,
         AiAssistantService? aiAssistantService = null,
         BackupService? backupService = null,
-        AppUpdateService? appUpdateService = null)
+        AppUpdateService? appUpdateService = null,
+        DiagnosticLogService? diagnosticLogService = null)
     {
         _winGetService = winGetService;
         _settingsService = settingsService;
@@ -68,6 +74,7 @@ public sealed partial class MainViewModel : ViewModelBase
         _aiAssistantService = aiAssistantService ?? new AiAssistantService();
         _backupService = backupService ?? new BackupService();
         _appUpdateService = appUpdateService ?? new AppUpdateService();
+        _diagnosticLogService = diagnosticLogService ?? new DiagnosticLogService(settingsService.AppDataDirectory);
 
         _settings = _settingsService.LoadSettings();
         _hideBetaVersions = _settings.HideBetaVersions;
@@ -93,6 +100,9 @@ public sealed partial class MainViewModel : ViewModelBase
         OpenWebsiteCommand = new RelayCommand(() => OpenUrl(SelectedDetails?.Homepage), () => SelectedDetails?.HasHomepage == true);
         ClearLogCommand = new RelayCommand(ClearLog);
         CopyLogCommand = new RelayCommand(CopyLog, () => !string.IsNullOrEmpty(LogText));
+        InspectFailureCommand = new RelayCommand(p => InspectFailure(p as PackageUpdateItem), p => p is PackageUpdateItem { RowVisualState: PackageRowVisualState.Failed });
+        OpenSelectedFailureLogCommand = new RelayCommand(OpenSelectedFailureLog, () => HasSelectedFailure);
+        CopySelectedFailureCommand = new RelayCommand(CopySelectedFailure, () => HasSelectedFailure);
         RestartAsAdminCommand = new RelayCommand(RestartAsAdmin, () => !IsUpdating && !IsPinOperationRunning && IsNotAdministrator);
         InitializeAppUpdateCommands();
         LocalizationService.Instance.LanguageChanged += OnLocalizationLanguageChanged;
@@ -111,6 +121,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public HistoryService HistoryService => _historyService;
     public AiAssistantService AiAssistantService => _aiAssistantService;
     public BackupService BackupService => _backupService;
+    public DiagnosticLogService DiagnosticLogService => _diagnosticLogService;
 
     public bool IsAdministrator => ElevationService.IsRunningAsAdministrator();
     public bool IsNotAdministrator => !IsAdministrator;
@@ -275,12 +286,19 @@ public sealed partial class MainViewModel : ViewModelBase
             {
                 OnPropertyChanged(nameof(HasSelectedPackage));
                 OnPropertyChanged(nameof(SelectedVersionTransition));
+                NotifySelectedFailureChanged();
                 _ = LoadDetailsForSelectedPackageAsync(value);
             }
         }
     }
 
     public bool HasSelectedPackage => SelectedPackage is not null;
+
+    public bool HasSelectedFailure => SelectedPackage?.RowVisualState == PackageRowVisualState.Failed;
+
+    public string SelectedFailureDetailText => SelectedPackage?.FailureDetailText ?? string.Empty;
+
+    public bool SelectedHasFailureLogFile => SelectedPackage?.HasLogFile == true;
 
     public string SelectedVersionTransition => SelectedPackage is null
         ? string.Empty
@@ -411,6 +429,9 @@ public sealed partial class MainViewModel : ViewModelBase
     public RelayCommand OpenWebsiteCommand { get; }
     public RelayCommand ClearLogCommand { get; }
     public RelayCommand CopyLogCommand { get; }
+    public RelayCommand InspectFailureCommand { get; }
+    public RelayCommand OpenSelectedFailureLogCommand { get; }
+    public RelayCommand CopySelectedFailureCommand { get; }
     public RelayCommand RestartAsAdminCommand { get; }
 
     public async Task InitializeAsync(bool openedFromToast, bool skipAutoScanForHistory = false)
@@ -583,6 +604,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         finally
         {
+            FlushPendingLog();
             IsProgressIndeterminate = false;
             IsScanning = false;
         }
@@ -914,6 +936,8 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             item.Status = Loc.Get("Status_Waiting");
             item.ErrorSummary = null;
+            item.LastLogFilePath = null;
+            item.LastExitCode = null;
             item.RowVisualState = PackageRowVisualState.Queued;
         }
 
@@ -950,22 +974,36 @@ public sealed partial class MainViewModel : ViewModelBase
                     ProgressValue = i + 0.15;
                 }
 
+                using var logSession = _diagnosticLogService.StartOperationLog(
+                    "update",
+                    item.Id,
+                    item.Name,
+                    previousVersion,
+                    targetVersion);
+                item.LastLogFilePath = logSession.FilePath;
+
                 try
                 {
                     var itemIndex = i;
+                    string? lastReportedPhase = null;
+                    double lastReportedProgress = itemIndex + 0.15;
+
                     var outcome = await _winGetService.UpgradePackageAsync(
                         item.Id,
                         line =>
                         {
+                            logSession.WriteLine(line);
                             AppendLog(line);
-                            UpdateRowPhaseFromOutput(item, line);
+                            UpdateRowPhaseFromOutput(item, line, ref lastReportedPhase);
                             if (queue.Count > 1)
                             {
-                                UpdateMultiAppPhaseProgress(itemIndex, line);
+                                UpdateMultiAppPhaseProgress(itemIndex, line, ref lastReportedProgress);
                             }
                         },
                         ct);
                     item.Status = outcome.StatusText;
+                    item.LastExitCode = outcome.ExitCode;
+                    logSession.WriteFooter(outcome.Succeeded, outcome.ExitCode, outcome.ErrorSummary);
 
                     RecordUpdateHistory(
                         item.Name,
@@ -975,7 +1013,8 @@ public sealed partial class MainViewModel : ViewModelBase
                         outcome.Succeeded,
                         outcome.ExitCode,
                         outcome.RequiresReboot,
-                        outcome.ErrorSummary);
+                        outcome.ErrorSummary,
+                        logSession.FilePath);
 
                     if (outcome.Succeeded)
                     {
@@ -989,6 +1028,7 @@ public sealed partial class MainViewModel : ViewModelBase
                         if (ReferenceEquals(SelectedPackage, item))
                         {
                             OnPropertyChanged(nameof(SelectedVersionTransition));
+                            NotifySelectedFailureChanged();
                         }
 
                         if (outcome.RequiresReboot)
@@ -1001,10 +1041,20 @@ public sealed partial class MainViewModel : ViewModelBase
                         failedCount++;
                         item.ErrorSummary = outcome.ErrorSummary;
                         item.RowVisualState = PackageRowVisualState.Failed;
+                        if (!string.IsNullOrWhiteSpace(logSession.FilePath))
+                        {
+                            AppendLog(Loc.Format("Main_FailureLogSaved", item.Name, logSession.FilePath));
+                        }
+
+                        if (ReferenceEquals(SelectedPackage, item))
+                        {
+                            NotifySelectedFailureChanged();
+                        }
                     }
                 }
                 catch (OperationCanceledException)
                 {
+                    logSession.WriteFooter(succeeded: false, exitCode: -1, errorSummary: Loc.Get("Status_Canceled"));
                     item.Status = Loc.Get("Status_Canceled");
                     item.RowVisualState = PackageRowVisualState.Idle;
                 }
@@ -1013,7 +1063,10 @@ public sealed partial class MainViewModel : ViewModelBase
                     failedCount++;
                     item.Status = Loc.Format("Status_FailedParen", ex.Message);
                     item.ErrorSummary = ex.Message;
+                    item.LastExitCode = -1;
                     item.RowVisualState = PackageRowVisualState.Failed;
+                    logSession.WriteLine($"[Exception] {ex}");
+                    logSession.WriteFooter(succeeded: false, exitCode: -1, errorSummary: ex.Message);
                     AppendLog(Loc.Format("Main_UpdateLogError", item.Id, ex.Message));
                     RecordUpdateHistory(
                         item.Name,
@@ -1023,12 +1076,18 @@ public sealed partial class MainViewModel : ViewModelBase
                         success: false,
                         exitCode: -1,
                         rebootRequired: false,
-                        errorSummary: ex.Message);
+                        errorSummary: ex.Message,
+                        logFilePath: logSession.FilePath);
+                    if (ReferenceEquals(SelectedPackage, item))
+                    {
+                        NotifySelectedFailureChanged();
+                    }
                 }
                 finally
                 {
                     item.IsBusy = false;
                     ProgressValue = i + 1;
+                    FlushPendingLog();
                 }
             }
 
@@ -1049,6 +1108,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         finally
         {
+            FlushPendingLog();
             IsProgressIndeterminate = false;
             IsUpdating = false;
             ProgressValue = 0;
@@ -1064,7 +1124,8 @@ public sealed partial class MainViewModel : ViewModelBase
         bool success,
         int exitCode,
         bool rebootRequired,
-        string? errorSummary)
+        string? errorSummary,
+        string? logFilePath = null)
     {
         try
         {
@@ -1079,7 +1140,8 @@ public sealed partial class MainViewModel : ViewModelBase
                 Success = success,
                 ExitCode = exitCode,
                 RebootRequired = rebootRequired,
-                ErrorSummary = success ? null : errorSummary
+                ErrorSummary = success ? null : errorSummary,
+                LogFilePath = logFilePath
             });
         }
         catch (Exception ex)
@@ -1136,18 +1198,20 @@ public sealed partial class MainViewModel : ViewModelBase
         };
     }
 
-    private static void UpdateRowPhaseFromOutput(PackageUpdateItem item, string line)
+    private static void UpdateRowPhaseFromOutput(PackageUpdateItem item, string line, ref string? lastReportedPhase)
     {
         var phase = DetectUpdatePhaseLabel(line);
-        if (phase is null)
+        if (phase is null || string.Equals(phase, lastReportedPhase, StringComparison.Ordinal))
         {
             return;
         }
 
+        lastReportedPhase = phase;
+
         var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher is not null && !dispatcher.CheckAccess())
         {
-            dispatcher.BeginInvoke(() =>
+            dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
             {
                 if (item.RowVisualState == PackageRowVisualState.Updating)
                 {
@@ -1161,7 +1225,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
 
-    private void UpdateMultiAppPhaseProgress(int itemIndex, string line)
+    private void UpdateMultiAppPhaseProgress(int itemIndex, string line, ref double lastReportedProgress)
     {
         double? nextProgress = DetectUpdatePhaseKind(line) switch
         {
@@ -1170,12 +1234,14 @@ public sealed partial class MainViewModel : ViewModelBase
             UpdatePhaseKind.Installing => itemIndex + 0.70,
             _ => null
         };
-        if (nextProgress is double target)
+        if (nextProgress is double target && target > lastReportedProgress)
         {
+            lastReportedProgress = target;
+
             var dispatcher = Application.Current?.Dispatcher;
             if (dispatcher is not null && !dispatcher.CheckAccess())
             {
-                dispatcher.BeginInvoke(() =>
+                dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
                 {
                     if (IsUpdating && target > ProgressValue)
                     {
@@ -1275,6 +1341,7 @@ public sealed partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(AppUpdateBannerDetail));
         OnPropertyChanged(nameof(AppUpdatePrimaryButtonText));
         OnPropertyChanged(nameof(AvailableLocalAiTools));
+        OnPropertyChanged(nameof(SelectedFailureDetailText));
     }
 
     private void OnUpdateItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -1283,6 +1350,25 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             NotifySelectionChanged();
         }
+
+        if (ReferenceEquals(sender, SelectedPackage)
+            && e.PropertyName is nameof(PackageUpdateItem.RowVisualState)
+                or nameof(PackageUpdateItem.ErrorSummary)
+                or nameof(PackageUpdateItem.LastLogFilePath)
+                or nameof(PackageUpdateItem.LastExitCode))
+        {
+            NotifySelectedFailureChanged();
+        }
+    }
+
+    private void NotifySelectedFailureChanged()
+    {
+        OnPropertyChanged(nameof(HasSelectedFailure));
+        OnPropertyChanged(nameof(SelectedFailureDetailText));
+        OnPropertyChanged(nameof(SelectedHasFailureLogFile));
+        OpenSelectedFailureLogCommand.RaiseCanExecuteChanged();
+        CopySelectedFailureCommand.RaiseCanExecuteChanged();
+        InspectFailureCommand.RaiseCanExecuteChanged();
     }
 
     private void RefreshFilterAndCounters()
@@ -1324,15 +1410,35 @@ public sealed partial class MainViewModel : ViewModelBase
             return;
         }
 
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess())
+        {
+            string snapshot;
+            lock (_logLock)
+            {
+                AppendToLogBuilderLocked(line);
+                snapshot = _logBuilder.ToString();
+            }
+
+            LogText = snapshot;
+            return;
+        }
+
+        lock (_logLock)
+        {
+            AppendToLogBuilderLocked(line);
+        }
+
+        ScheduleBackgroundLogFlush(dispatcher);
+    }
+
+    public void FlushPendingLog()
+    {
+        Interlocked.Exchange(ref _logFlushScheduled, 0);
+
         string snapshot;
         lock (_logLock)
         {
-            _logBuilder.AppendLine(line);
-            if (_logBuilder.Length > MaxLogLength)
-            {
-                _logBuilder.Remove(0, _logBuilder.Length - MaxLogLength);
-            }
-
             snapshot = _logBuilder.ToString();
         }
 
@@ -1341,9 +1447,124 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             LogText = snapshot;
         }
+        else if (!dispatcher.HasShutdownStarted && !dispatcher.HasShutdownFinished)
+        {
+            dispatcher.BeginInvoke(DispatcherPriority.Background, () => LogText = snapshot);
+        }
+    }
+
+    private void AppendToLogBuilderLocked(string line)
+    {
+        _logBuilder.AppendLine(line);
+        if (_logBuilder.Length > MaxLogLength)
+        {
+            _logBuilder.Remove(0, _logBuilder.Length - MaxLogLength);
+        }
+    }
+
+    private void ScheduleBackgroundLogFlush(Dispatcher dispatcher)
+    {
+        if (dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+        {
+            return;
+        }
+
+        if (Interlocked.Exchange(ref _logFlushScheduled, 1) != 0)
+        {
+            return;
+        }
+
+        _ = Task.Delay(BackgroundLogFlushInterval).ContinueWith(
+            _ =>
+            {
+                Interlocked.Exchange(ref _logFlushScheduled, 0);
+                if (dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+                {
+                    return;
+                }
+
+                string snapshot;
+                lock (_logLock)
+                {
+                    snapshot = _logBuilder.ToString();
+                }
+
+                try
+                {
+                    dispatcher.BeginInvoke(DispatcherPriority.Background, () => LogText = snapshot);
+                }
+                catch
+                {
+                    // Ignore shutdown races.
+                }
+            },
+            TaskScheduler.Default);
+    }
+
+    private void InspectFailure(PackageUpdateItem? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        SelectedPackage = item;
+        IsLogExpanded = true;
+        FlushPendingLog();
+    }
+
+    private void OpenSelectedFailureLog()
+    {
+        var item = SelectedPackage;
+        if (item is null)
+        {
+            return;
+        }
+
+        if (item.HasLogFile && !string.IsNullOrWhiteSpace(item.LastLogFilePath))
+        {
+            try
+            {
+                using var _ = Process.Start(new ProcessStartInfo(item.LastLogFilePath) { UseShellExecute = true });
+                StatusMessage = Loc.Format("Main_FailureLogOpened", Path.GetFileName(item.LastLogFilePath));
+                TriggerStatusHighlight();
+                return;
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = Loc.Format("Main_FailureLogOpenFailed", ex.Message);
+            }
+        }
+
+        IsLogExpanded = true;
+        FlushPendingLog();
+    }
+
+    private void CopySelectedFailure()
+    {
+        var item = SelectedPackage;
+        if (item is null || item.RowVisualState != PackageRowVisualState.Failed)
+        {
+            return;
+        }
+
+        var sb = new StringBuilder();
+        sb.AppendLine($"App: {item.Name} ({item.Id})");
+        sb.AppendLine($"Version: {item.CurrentVersion} -> {item.AvailableVersion}");
+        sb.AppendLine($"Error: {item.FailureDetailText}");
+        if (!string.IsNullOrWhiteSpace(item.LastLogFilePath))
+        {
+            sb.AppendLine($"Log: {item.LastLogFilePath}");
+        }
+
+        if (ClipboardHelper.TrySetText(sb.ToString().TrimEnd(), out var error))
+        {
+            StatusMessage = Loc.Get("Main_FailureCopied");
+            TriggerStatusHighlight();
+        }
         else
         {
-            dispatcher.BeginInvoke(() => LogText = snapshot);
+            StatusMessage = error ?? Loc.Get("Main_LogCopyFailed");
         }
     }
 

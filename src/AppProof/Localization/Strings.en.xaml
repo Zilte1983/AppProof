@@ -135,6 +135,19 @@
     <sys:String x:Key="Status_CellTooltipReboot">Updated — reboot Windows later to finish applying changes.</sys:String>
     <sys:String x:Key="Status_CellTooltipUpdating">{0} (see Live WinGet Log for details)</sys:String>
     <sys:String x:Key="Status_CellTooltipQueued">Queued for update.</sys:String>
+    <sys:String x:Key="Status_CellTooltipFailed">{0} — click Failed to view error details and log.</sys:String>
+    <sys:String x:Key="Status_CellTooltipFailedWithError">{0}: {1} (click for error details and log)</sys:String>
+    <sys:String x:Key="Main_FailureBannerTitle">Update failed</sys:String>
+    <sys:String x:Key="Main_FailureDetailWithCode">{0} (exit code {1})</sys:String>
+    <sys:String x:Key="Main_FailureViewLogButton">View log</sys:String>
+    <sys:String x:Key="Main_FailureCopyErrorButton">Copy error</sys:String>
+    <sys:String x:Key="Main_FailureLogSaved">Error log saved for {0}: {1}</sys:String>
+    <sys:String x:Key="Main_FailureLogOpened">Opened log file: {0}</sys:String>
+    <sys:String x:Key="Main_FailureLogOpenFailed">Could not open log file: {0}</sys:String>
+    <sys:String x:Key="Main_FailureCopied">Error details copied to clipboard.</sys:String>
+    <sys:String x:Key="App_UnexpectedErrorTitle">Unexpected Error — AppProof</sys:String>
+    <sys:String x:Key="App_UnexpectedErrorBody">An unexpected error occurred and was caught so AppProof did not close abruptly.&#10;&#10;Error: {0}&#10;&#10;Crash log saved to:&#10;{1}</sys:String>
+    <sys:String x:Key="App_UnexpectedErrorBodyNoFile">An unexpected error occurred:&#10;&#10;{0}</sys:String>
     <sys:String x:Key="Main_UpdateQueueLogStart">=== Update started for {0} app(s) ({1}) ===</sys:String>
     <sys:String x:Key="Main_UpdatingSingle">Updating: {0}...</sys:String>
     <sys:String x:Key="Main_UpdatingBatch">Updating ({0}/{1}): {2}...</sys:String>
@@ -406,6 +419,12 @@
     <sys:String x:Key="History_Empty">No updates or rollbacks recorded yet.</sys:String>
     <sys:String x:Key="History_NoSearchResults">No matching history entries found for this search.</sys:String>
     <sys:String x:Key="History_OpenLogFolderButton">Open log folder</sys:String>
+    <sys:String x:Key="History_FailureBannerTitle">Error details for selected entry</sys:String>
+    <sys:String x:Key="History_OpenLogFileButton">Open log file</sys:String>
+    <sys:String x:Key="History_CopyErrorButton">Copy error</sys:String>
+    <sys:String x:Key="History_LogFileOpened">Opened log file: {0}</sys:String>
+    <sys:String x:Key="History_LogFileOpenFailed">Could not open log file: {0}</sys:String>
+    <sys:String x:Key="History_ErrorCopied">Error details copied to clipboard.</sys:String>
     <sys:String x:Key="History_ClearHistoryButton">Clear history</sys:String>
     <sys:String x:Key="History_StatusSucceeded">Succeeded</sys:String>
     <sys:String x:Key="History_StatusRebootRequired">Reboot required</sys:String>
@@ -512,5 +531,12 @@
     <sys:String x:Key="WinGet_ExportTimeoutWarning">Warning: resolving truncated IDs timed out and was skipped.</sys:String>
     <sys:String x:Key="WinGet_ExportErrorWarning">Warning: could not resolve truncated IDs ({0})</sys:String>
     <sys:String x:Key="WinGet_ErrorCanceled">Canceled by user (UAC prompt or installation aborted).</sys:String>
+    <sys:String x:Key="WinGet_ErrorAccessDenied">Access denied. Restart AppProof as Administrator and try again.</sys:String>
+    <sys:String x:Key="WinGet_ErrorInstallerFatal">Installer exited with error 1603 (the app may still be running, or permissions/disk space may be insufficient).</sys:String>
+    <sys:String x:Key="WinGet_ErrorAnotherInstallRunning">Another Windows installation is already in progress (code 1618). Wait a moment and try again.</sys:String>
+    <sys:String x:Key="WinGet_ErrorHashMismatch">Installer file verification (SHA-256 hash) failed. The publisher may have updated the installer recently.</sys:String>
+    <sys:String x:Key="WinGet_ErrorDownloadFailed">Downloading the installer failed. Check your internet connection or try again later.</sys:String>
+    <sys:String x:Key="WinGet_ErrorNoApplicableUpgrade">No applicable upgrade was found for this installed version.</sys:String>
+    <sys:String x:Key="WinGet_ErrorAlreadyInstalled">This version is already installed.</sys:String>
     <sys:String x:Key="WinGet_ErrorExitCode">WinGet exited with code {0}.</sys:String>
 </ResourceDictionary>

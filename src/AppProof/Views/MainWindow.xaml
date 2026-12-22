@@ -702,8 +702,9 @@
                                                     </StackPanel>
                                                 </Border>
 
-                                                <!-- 6. Failed badge -->
-                                                <Border>
+                                                <!-- 6. Failed badge (clickable to inspect details & log) -->
+                                                <Border Cursor="Hand"
+                                                        MouseLeftButtonUp="FailedBadge_MouseLeftButtonUp">
                                                     <Border.Style>
                                                         <Style TargetType="Border" BasedOn="{StaticResource AppProofDangerBadgeStyle}">
                                                             <Setter Property="Visibility" Value="Collapsed" />
@@ -749,6 +750,7 @@
                         CornerRadius="8">
                     <Grid>
                         <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
@@ -811,8 +813,63 @@
                             </Border>
                         </StackPanel>
 
+                        <!-- Failure diagnostic card (visible when the selected app failed to update) -->
+                        <Border x:Name="SelectedFailureBanner"
+                                Grid.Row="2"
+                                Margin="0,0,0,12"
+                                Padding="10"
+                                CornerRadius="6"
+                                Background="{DynamicResource AppProofDangerBgBrush}"
+                                BorderBrush="{DynamicResource AppProofDangerBrush}"
+                                BorderThickness="1"
+                                Visibility="{Binding HasSelectedFailure, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                    <TextBlock Text="&#xE783;"
+                                               FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                               FontSize="13"
+                                               Foreground="{DynamicResource AppProofDangerBrush}"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,6,0" />
+                                    <TextBlock Text="{helpers:Tr Main_FailureBannerTitle}"
+                                               FontWeight="SemiBold"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource AppProofDangerBrush}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding SelectedFailureDetailText}"
+                                           Foreground="{DynamicResource AppProofTextPrimaryBrush}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,8" />
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="6" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Button x:Name="OpenFailureLogButton"
+                                            Grid.Column="0"
+                                            Height="28"
+                                            Style="{StaticResource FixedToolbarButtonStyle}"
+                                            Command="{Binding OpenSelectedFailureLogCommand}"
+                                            Content="{helpers:Tr Main_FailureViewLogButton}" />
+
+                                    <Button x:Name="CopyFailureErrorButton"
+                                            Grid.Column="2"
+                                            Height="28"
+                                            Style="{StaticResource FixedToolbarButtonStyle}"
+                                            Command="{Binding CopySelectedFailureCommand}"
+                                            Content="{helpers:Tr Main_FailureCopyErrorButton}" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
                         <!-- Release date row -->
-                        <Grid Grid.Row="2" Margin="0,0,0,10">
+                        <Grid Grid.Row="3" Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="96" />
                                 <ColumnDefinition Width="*" />
@@ -829,7 +886,7 @@
                         </Grid>
 
                         <!-- Scrollable Release Notes box -->
-                        <Grid Grid.Row="3" Margin="0,0,0,14">
+                        <Grid Grid.Row="4" Margin="0,0,0,14">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
@@ -855,7 +912,7 @@
                         </Grid>
 
                         <!-- Fixed action buttons (disabled instead of collapsed so they never shift) -->
-                        <Grid Grid.Row="4">
+                        <Grid Grid.Row="5">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="8" />
