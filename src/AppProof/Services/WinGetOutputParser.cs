@@ -37,8 +37,13 @@ public static partial class WinGetOutputParser
             return string.Empty;
         }
 
+        // Strip ANSI/VT terminal escape sequences before filtering progress fragments.
+        var sanitized = rawLine.Contains('\x1B')
+            ? AnsiEscapeRegex().Replace(rawLine, string.Empty)
+            : rawLine;
+
         // Split on carriage return to strip WinGet progress bars and spinners.
-        var segments = rawLine.Split('\r');
+        var segments = sanitized.Split('\r');
         for (var i = segments.Length - 1; i >= 0; i--)
         {
             var candidate = segments[i];
@@ -520,7 +525,7 @@ public static partial class WinGetOutputParser
         var candidate = FindLastMeaningfulLine(stderr) ?? FindLastMeaningfulLine(stdout);
         if (string.IsNullOrWhiteSpace(candidate))
         {
-            return Loc.Format("WinGet_ErrorExitCode", exitCode);
+            return GetKnownExitCodeDescription(exitCode) ?? Loc.Format("WinGet_ErrorExitCode", exitCode);
         }
 
         const int maxSummaryLength = 240;
@@ -528,6 +533,18 @@ public static partial class WinGetOutputParser
             ? candidate
             : candidate[..(maxSummaryLength - 3)].TrimEnd() + "...";
     }
+
+    internal static string? GetKnownExitCodeDescription(int exitCode) => exitCode switch
+    {
+        5 or -2147024891 => Loc.Get("WinGet_ErrorAccessDenied"),
+        1603 => Loc.Get("WinGet_ErrorInstallerFatal"),
+        1618 => Loc.Get("WinGet_ErrorAnotherInstallRunning"),
+        -1978335215 => Loc.Get("WinGet_ErrorHashMismatch"),
+        -1978335226 => Loc.Get("WinGet_ErrorDownloadFailed"),
+        -1978335212 => Loc.Get("WinGet_ErrorNoApplicableUpgrade"),
+        -1978335189 => Loc.Get("WinGet_ErrorAlreadyInstalled"),
+        _ => null
+    };
 
     private static string? NormalizeVersionTrailingZeros(string version)
     {
@@ -644,12 +661,19 @@ public static partial class WinGetOutputParser
             return true;
         }
 
-        if (trimmed.Contains('█') || trimmed.Contains('▒') || trimmed.Contains('▓') || trimmed.Contains('░'))
+        if (trimmed.Contains('█')
+            || trimmed.Contains('▒')
+            || trimmed.Contains('▓')
+            || trimmed.Contains('░')
+            || trimmed.Contains('■')
+            || trimmed.Contains('▀')
+            || trimmed.Contains('▄')
+            || trimmed.Contains('━'))
         {
             return true;
         }
 
-        if (ProgressSizeRegex().IsMatch(trimmed))
+        if (ProgressSizeRegex().IsMatch(trimmed) || ProgressPercentRegex().IsMatch(trimmed))
         {
             return true;
         }
@@ -857,6 +881,12 @@ public static partial class WinGetOutputParser
     [GeneratedRegex(@"^\d+\s+(upgrades?|updates?|pakketten|packages?)\b", RegexOptions.IgnoreCase)]
     private static partial Regex FooterSummaryRegex();
 
-    [GeneratedRegex(@"^\d+(\.\d+)?\s*(KB|MB|GB|B)\s*/\s*\d+(\.\d+)?\s*(KB|MB|GB|B)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\x1B(?:\[[0-9;?]*[ -/]*[@-~]|\][^\x07\x1B]*(?:\x07|\x1B\\))")]
+    private static partial Regex AnsiEscapeRegex();
+
+    [GeneratedRegex(@"^\d+([.,]\d+)?\s*(KB|MB|GB|TB|KiB|MiB|GiB|B)\s*/\s*\d+([.,]\d+)?\s*(KB|MB|GB|TB|KiB|MiB|GiB|B)(\s*\(\d{1,3}([.,]\d+)?%\))?$", RegexOptions.IgnoreCase)]
     private static partial Regex ProgressSizeRegex();
+
+    [GeneratedRegex(@"^\d{1,3}([.,]\d+)?\s*%$")]
+    private static partial Regex ProgressPercentRegex();
 }

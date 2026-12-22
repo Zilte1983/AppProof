@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using AppProof.Models;
 using AppProof.Services;
@@ -321,6 +322,16 @@ public partial class MainWindow : Window
         if (dialog.NeedsMainRefresh && !_viewModel.IsScanning && !_viewModel.IsUpdating)
         {
             await _viewModel.ScanAsync();
+        }
+    }
+
+    private void FailedBadge_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: PackageUpdateItem item }
+            && _viewModel.InspectFailureCommand.CanExecute(item))
+        {
+            _viewModel.InspectFailureCommand.Execute(item);
+            e.Handled = true;
         }
     }
 

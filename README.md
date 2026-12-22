@@ -1,8 +1,15 @@
 # AppProof
 
-A lightweight, native Windows 11/10 desktop GUI wrapper for **WinGet**, built with **C# and .NET 10 WPF**.
+**Keep all your Windows apps safely up to date in one place — without ads, bloatware, or surprise restarts.**
 
-AppProof is designed with zero external UI libraries, multiple live-switching themes (including **Ocean Dark**, **Ocean Glass** with Windows 11 Acrylic translucency, **Midnight Obsidian**, and **Crystal Light**), full bilingual **Dutch & English** localization, fixed non-shifting layouts, 1-click and batch updates with inline row progress, pre-update AI risk checks, full update history with guided rollbacks, WinGet backup & selective restore with manual checklist, scheduled background checks & automatic backups, and built-in SHA-256 verified self-updates via GitHub Releases.
+AppProof checks your PC for available software updates, shows you what changed before installing, lets you freeze ("pin") apps you don't want touched, helps you roll back a bad update, and backs up your installed apps for an easy reinstall on a new PC. Under the hood it uses Microsoft's official Windows Package Manager (**WinGet**), packaged in a fast, lightweight Windows 11/10 desktop app built with **C# and .NET 10 WPF**.
+
+### What can you do with AppProof?
+- **Update apps in one click (or all at once):** Scan your PC, read release notes first, and update silently without unwanted reboots.
+- **Stay in control of versions:** Hide beta/test builds, block updates for specific apps, or allow only safe minor updates (e.g. stay on `2.*`).
+- **Undo bad updates & inspect errors:** Every update is logged with full diagnostics; if a new version breaks something, roll back safely to the previous version.
+- **Back up & move to a new PC:** Save your installed apps to a single file (plus a checklist for non-WinGet software) and restore them automatically on a fresh Windows install.
+- **Set it and forget it:** Schedule quiet background update checks with a Windows notification and automatic app-list backups — available in **English & Dutch** with 4 live-switching themes (**Ocean Dark**, **Ocean Glass**, **Midnight Obsidian**, and **Crystal Light**).
 
 ![AppProof Main Window](docs/screenshots/main-window.png)
 
@@ -67,7 +74,8 @@ Each release provides **3 Windows x64 downloads** (plus `SHA256SUMS.txt`):
     - Calm status text (`Available`, `Waiting...`, `Pinned`) when idle.
     - Checking a single updatable app transforms its `Status` cell into a compact 1-click **Update** button (unchecking it or selecting 2+ apps switches cleanly back to calm text / batch mode via **Update selected (X)**).
     - During 1-click or batch updates, the active row displays an inline animated gradient progress bar with live phase text (`Downloading...`, `Verifying...`, `Installing...`), shifting smoothly row by row while queued items wait.
-    - Completed updates display clear per-row badges (**`✓ Updated`**, **`Reboot needed`**, or **`Failed`** with error tooltip).
+    - Completed updates display clear per-row badges (**`✓ Updated`**, **`Reboot needed`**, or a clickable **`Failed`** badge that opens the error details banner and live log).
+  - Streams per-update diagnostic logs to `%AppData%\AppProof\logs\` with automatic crash-protection logging (`last-crash.log`), memory-safe output capping for multi-GB downloads, and plain-language explanations for common installer/WinGet error codes.
   - Deliberately omits `--allow-reboot` to prevent unexpected system restarts, clearly reporting exit code `3010` when a reboot is needed later.
 - **Backup & Selective Restore (`Backup`)**
   - Two-tab backup & migration tool (`BackupWindow`) matching the main window layout (unified top search, filter toggles, integrated table action bar with **As Admin** + `--open-backup`, inline row progress & status badges, and collapsible **Live WinGet Log**):

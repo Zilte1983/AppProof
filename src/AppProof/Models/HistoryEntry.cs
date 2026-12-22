@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text.Json.Serialization;
 using AppProof.Services;
 
@@ -26,6 +27,7 @@ public sealed class HistoryEntry
     public int ExitCode { get; set; }
     public bool RebootRequired { get; set; }
     public string? ErrorSummary { get; set; }
+    public string? LogFilePath { get; set; }
 
     [JsonIgnore]
     public string TimestampDisplay => Timestamp.ToLocalTime().ToString("dd-MM-yyyy HH:mm");
@@ -69,6 +71,19 @@ public sealed class HistoryEntry
                 : Loc.Format("History_TooltipFailedWithError", ErrorSummary, ExitCode);
         }
     }
+
+    [JsonIgnore]
+    public bool HasFailureDetails => !Success;
+
+    [JsonIgnore]
+    public bool HasLogFile => !string.IsNullOrWhiteSpace(LogFilePath) && File.Exists(LogFilePath);
+
+    [JsonIgnore]
+    public string FailureDetailText => Success
+        ? string.Empty
+        : string.IsNullOrWhiteSpace(ErrorSummary)
+            ? Loc.Format("History_TooltipFailedNoError", ExitCode)
+            : Loc.Format("History_TooltipFailedWithError", ErrorSummary, ExitCode);
 
     [JsonIgnore]
     public bool CanRollback =>

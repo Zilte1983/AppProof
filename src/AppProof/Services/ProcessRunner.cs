@@ -17,6 +17,9 @@ public interface IProcessRunner
 
 public sealed class ProcessRunner : IProcessRunner
 {
+    internal const int MaxCapturedOutputChars = 2_000_000;
+    internal static TimeSpan PipeDrainTimeout { get; set; } = TimeSpan.FromSeconds(5);
+
     public async Task<ProcessResult> RunAsync(
         string fileName,
         IReadOnlyList<string> arguments,
@@ -53,41 +56,64 @@ public sealed class ProcessRunner : IProcessRunner
 
         process.OutputDataReceived += (_, e) =>
         {
-            if (e.Data is null)
+            try
             {
-                stdoutTcs.TrySetResult(true);
-                return;
-            }
+                if (e.Data is null)
+                {
+                    stdoutTcs.TrySetResult(true);
+                    return;
+                }
 
-            lock (stdoutLock)
-            {
-                stdoutBuilder.AppendLine(e.Data);
-            }
+                if (string.IsNullOrWhiteSpace(e.Data))
+                {
+                    AppendCappedLine(stdoutBuilder, stdoutLock, string.Empty);
+                    return;
+                }
 
-            var cleaned = WinGetOutputParser.CleanSingleLine(e.Data);
-            if (!string.IsNullOrWhiteSpace(cleaned))
-            {
+                var cleaned = WinGetOutputParser.CleanSingleLine(e.Data);
+                if (string.IsNullOrWhiteSpace(cleaned))
+                {
+                    // Skip pure spinner or progress-bar fragments so multi-GB downloads never exhaust memory.
+                    return;
+                }
+
+                AppendCappedLine(stdoutBuilder, stdoutLock, cleaned);
                 onOutputLine?.Invoke(cleaned);
+            }
+            catch
+            {
+                // Never allow a ThreadPool output callback exception to tear down the process.
             }
         };
 
         process.ErrorDataReceived += (_, e) =>
         {
-            if (e.Data is null)
+            try
             {
-                stderrTcs.TrySetResult(true);
-                return;
-            }
+                if (e.Data is null)
+                {
+                    stderrTcs.TrySetResult(true);
+                    return;
+                }
 
-            lock (stderrLock)
-            {
-                stderrBuilder.AppendLine(e.Data);
-            }
+                if (string.IsNullOrWhiteSpace(e.Data))
+                {
+                    AppendCappedLine(stderrBuilder, stderrLock, string.Empty);
+                    return;
+                }
 
-            var cleaned = WinGetOutputParser.CleanSingleLine(e.Data);
-            if (!string.IsNullOrWhiteSpace(cleaned))
-            {
+                var cleaned = WinGetOutputParser.CleanSingleLine(e.Data);
+                if (string.IsNullOrWhiteSpace(cleaned))
+                {
+                    return;
+                }
+
+                AppendCappedLine(stderrBuilder, stderrLock, cleaned);
                 onOutputLine?.Invoke($"[stderr] {cleaned}");
+            }
+            catch
+            {
+                // Never allow a ThreadPool error callback exception to tear down the process.
             }
         };
 
@@ -125,16 +151,34 @@ public sealed class ProcessRunner : IProcessRunner
             }
         });
 
-        try
-        {
-            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (killOnCancel)
-        {
-            throw;
-        }
+        await process.WaitForExitAsync(killOnCancel ? cancellationToken : CancellationToken.None).ConfigureAwait(false);
 
-        await Task.WhenAll(stdoutTcs.Task, stderrTcs.Task).ConfigureAwait(false);
+        // Drain stdout/stderr with a bounded grace period so child installers that inherit handles can never hang forever.
+        var drainTask = Task.WhenAll(stdoutTcs.Task, stderrTcs.Task);
+        if (!drainTask.IsCompleted)
+        {
+            var completed = await Task.WhenAny(drainTask, Task.Delay(PipeDrainTimeout)).ConfigureAwait(false);
+            if (completed != drainTask)
+            {
+                try
+                {
+                    process.CancelOutputRead();
+                }
+                catch
+                {
+                    // Ignore if already closed.
+                }
+
+                try
+                {
+                    process.CancelErrorRead();
+                }
+                catch
+                {
+                    // Ignore if already closed.
+                }
+            }
+        }
 
         string stdout;
         string stderr;
@@ -142,5 +186,17 @@ public sealed class ProcessRunner : IProcessRunner
         lock (stderrLock) stderr = stderrBuilder.ToString();
 
         return new ProcessResult(process.ExitCode, stdout, stderr);
+    }
+
+    internal static void AppendCappedLine(StringBuilder builder, object syncLock, string line)
+    {
+        lock (syncLock)
+        {
+            builder.AppendLine(line);
+            if (builder.Length > MaxCapturedOutputChars)
+            {
+                builder.Remove(0, builder.Length - MaxCapturedOutputChars);
+            }
+        }
     }
 }

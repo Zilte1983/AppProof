@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
+using System.Text;
 using System.Windows;
 using System.Windows.Data;
 using AppProof.Models;
@@ -12,6 +14,7 @@ public sealed class HistoryViewModel : ViewModelBase
 {
     private readonly WinGetService _winGetService;
     private readonly HistoryService _historyService;
+    private readonly DiagnosticLogService _diagnosticLogService;
     private readonly Action<string> _onLog;
     private readonly Func<bool> _canRunWinGetOperations;
     private readonly Func<string, string, bool, bool> _confirmDialog;
@@ -34,6 +37,7 @@ public sealed class HistoryViewModel : ViewModelBase
     {
         _winGetService = winGetService;
         _historyService = historyService;
+        _diagnosticLogService = new DiagnosticLogService(historyService.AppDataDirectory);
         _onLog = onLog;
         _canRunWinGetOperations = canRunWinGetOperations ?? (() => true);
         _confirmDialog = confirmDialog ?? ((_, _, _) => false);
@@ -47,6 +51,8 @@ public sealed class HistoryViewModel : ViewModelBase
         ClearSearchCommand = new RelayCommand(() => SearchText = string.Empty, () => !string.IsNullOrEmpty(SearchText));
         RollbackCommand = new AsyncRelayCommand(RollbackSelectedAsync, () => CanRollbackSelected);
         OpenLogFolderCommand = new RelayCommand(OpenLogFolder);
+        OpenSelectedLogFileCommand = new RelayCommand(OpenSelectedLogFile, () => HasSelectedLogFile);
+        CopySelectedErrorCommand = new RelayCommand(CopySelectedError, () => HasSelectedFailure);
         ClearHistoryCommand = new RelayCommand(ClearHistory, () => !IsBusy && Entries.Count > 0);
         RestartAsAdminCommand = new RelayCommand(RestartAsAdminAndReopenHistory, () => !IsBusy && IsNotAdministrator);
 
@@ -83,7 +89,12 @@ public sealed class HistoryViewModel : ViewModelBase
             if (SetProperty(ref _selectedEntry, value))
             {
                 OnPropertyChanged(nameof(CanRollbackSelected));
+                OnPropertyChanged(nameof(HasSelectedFailure));
+                OnPropertyChanged(nameof(HasSelectedLogFile));
+                OnPropertyChanged(nameof(SelectedFailureDetailText));
                 RollbackCommand.RaiseCanExecuteChanged();
+                OpenSelectedLogFileCommand.RaiseCanExecuteChanged();
+                CopySelectedErrorCommand.RaiseCanExecuteChanged();
             }
         }
     }
@@ -111,6 +122,12 @@ public sealed class HistoryViewModel : ViewModelBase
         && SelectedEntry?.CanRollback == true
         && _canRunWinGetOperations();
 
+    public bool HasSelectedFailure => SelectedEntry?.HasFailureDetails == true;
+
+    public bool HasSelectedLogFile => SelectedEntry?.HasLogFile == true;
+
+    public string SelectedFailureDetailText => SelectedEntry?.FailureDetailText ?? string.Empty;
+
     public bool HasNoEntries => Entries.Count == 0;
 
     public bool HasNoSearchResults => Entries.Count > 0 && !FilteredEntries.Cast<HistoryEntry>().Any();
@@ -124,6 +141,8 @@ public sealed class HistoryViewModel : ViewModelBase
     public RelayCommand ClearSearchCommand { get; }
     public AsyncRelayCommand RollbackCommand { get; }
     public RelayCommand OpenLogFolderCommand { get; }
+    public RelayCommand OpenSelectedLogFileCommand { get; }
+    public RelayCommand CopySelectedErrorCommand { get; }
     public RelayCommand ClearHistoryCommand { get; }
     public RelayCommand RestartAsAdminCommand { get; }
 
@@ -206,13 +225,28 @@ public sealed class HistoryViewModel : ViewModelBase
         StatusText = Loc.Format("History_RollingBackStatus", entry.AppName, entry.ToVersion, matchedVersion);
         _onLog(Loc.Format("History_RollbackLogStart", entry.AppName, entry.PackageId, entry.ToVersion, matchedVersion, DateTime.Now.ToString("HH:mm:ss", Loc.CurrentCulture)));
 
+        using var logSession = _diagnosticLogService.StartOperationLog(
+            "rollback",
+            entry.PackageId,
+            entry.AppName,
+            entry.ToVersion,
+            matchedVersion);
+
         RollbackOutcome outcome;
         try
         {
-            outcome = await _winGetService.RollbackPackageAsync(entry.PackageId, matchedVersion, _onLog);
+            outcome = await _winGetService.RollbackPackageAsync(
+                entry.PackageId,
+                matchedVersion,
+                line =>
+                {
+                    logSession.WriteLine(line);
+                    _onLog(line);
+                });
         }
         catch (Exception ex)
         {
+            logSession.WriteLine($"[Exception] {ex}");
             _onLog(Loc.Format("History_RollbackLogError", entry.PackageId, ex.Message));
             outcome = new RollbackOutcome(
                 ExitCode: -1,
@@ -222,6 +256,8 @@ public sealed class HistoryViewModel : ViewModelBase
                 UninstallSucceeded: false,
                 ErrorSummary: ex.Message);
         }
+
+        logSession.WriteFooter(outcome.Succeeded, outcome.ExitCode, outcome.ErrorSummary);
 
         // Record rollback in history.json.
         try
@@ -237,7 +273,8 @@ public sealed class HistoryViewModel : ViewModelBase
                 Success = outcome.Succeeded,
                 ExitCode = outcome.ExitCode,
                 RebootRequired = outcome.RequiresReboot,
-                ErrorSummary = outcome.Succeeded ? null : outcome.ErrorSummary
+                ErrorSummary = outcome.Succeeded ? null : outcome.ErrorSummary,
+                LogFilePath = logSession.FilePath
             });
         }
         catch (Exception ex)
@@ -324,6 +361,52 @@ public sealed class HistoryViewModel : ViewModelBase
         if (ElevationService.TryRestartAsAdministrator(ElevationService.OpenHistoryArgument))
         {
             Application.Current?.Shutdown();
+        }
+    }
+
+    private void OpenSelectedLogFile()
+    {
+        var path = SelectedEntry?.LogFilePath;
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            return;
+        }
+
+        try
+        {
+            using var _ = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            StatusText = Loc.Format("History_LogFileOpened", Path.GetFileName(path));
+        }
+        catch (Exception ex)
+        {
+            StatusText = Loc.Format("History_LogFileOpenFailed", ex.Message);
+        }
+    }
+
+    private void CopySelectedError()
+    {
+        var entry = SelectedEntry;
+        if (entry is null || entry.Success)
+        {
+            return;
+        }
+
+        var sb = new StringBuilder();
+        sb.AppendLine($"App: {entry.AppName} ({entry.PackageId})");
+        sb.AppendLine($"Version: {entry.FromVersion} -> {entry.ToVersion}");
+        sb.AppendLine($"Error: {entry.FailureDetailText}");
+        if (!string.IsNullOrWhiteSpace(entry.LogFilePath))
+        {
+            sb.AppendLine($"Log: {entry.LogFilePath}");
+        }
+
+        if (ClipboardHelper.TrySetText(sb.ToString().TrimEnd(), out var error))
+        {
+            StatusText = Loc.Get("History_ErrorCopied");
+        }
+        else
+        {
+            StatusText = error ?? Loc.Get("Main_LogCopyFailed");
         }
     }
 
